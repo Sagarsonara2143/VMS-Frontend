@@ -41,3 +41,29 @@ test('parallel restore, expiry, login and revocation use the browser contract', 
   assert.deepEqual(await signIn({ ...user, password: randomUUID() }), user)
   await signOut()
 })
+
+test('challenge precedes session issuance and recovery uses CSRF', async t => {
+  const { verifyFactor, forgotPassword, resetPassword } = await import('../src/features/auth/session.ts')
+  const csrf = randomUUID()
+  const challenge = randomUUID()
+  const seen = []
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.endsWith('/csrf/')) return Response.json({ csrf })
+    assert.equal(options.headers['X-CSRFToken'], csrf)
+    seen.push(url)
+    if (url.endsWith('/login/')) return Response.json({ challenge }, { status: 202 })
+    if (url.endsWith('/verify/')) {
+      assert.equal(JSON.parse(options.body).challenge, challenge)
+      return Response.json({ access: randomUUID(), recovery_codes: ['synthetic'] })
+    }
+    if (url.endsWith('/forgot-password/')) return Response.json({ accepted: true }, { status: 202 })
+    return new Response(null, { status: 204 })
+  })
+  const result = await signIn({ email: 'person@example.org', password: randomUUID() })
+  assert.deepEqual(result, { challenge })
+  assert.deepEqual(seen, ['/api/v1/auth/login/'])
+  assert.deepEqual(await verifyFactor(challenge, '123456'), ['synthetic'])
+  await forgotPassword('person@example.org')
+  await resetPassword({ uid: randomUUID(), token: randomUUID() }, randomUUID())
+  assert.deepEqual(seen.slice(1), ['mfa/verify/', 'forgot-password/', 'reset-password/'].map(p => '/api/v1/auth/' + p))
+})

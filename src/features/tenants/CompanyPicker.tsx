@@ -1,0 +1,54 @@
+import { useEffect, useState } from 'react'
+import { useTenant } from './context'
+import { listCompanies } from './directory'
+import { ApiError } from '@/shared/services/api/client'
+
+type Page = Awaited<ReturnType<typeof listCompanies>>
+
+export function CompanyPicker() {
+  const { selected, choose, pending, error } = useTenant()
+  const [page, setPage] = useState<Page | null>(null)
+  const [query, setQuery] = useState({ page: 1 })
+  const [failure, setFailure] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    listCompanies(query.page, controller.signal).then(
+      result => { if (!controller.signal.aborted) setPage(result) },
+      (reason: unknown) => {
+        if (!controller.signal.aborted) setFailure(reason instanceof ApiError && reason.status === 401
+          ? 'Session expired. Sign out and sign in again.'
+          : 'Company directory unavailable. Try again later.')
+      },
+    )
+    return () => controller.abort()
+  }, [query])
+
+  function load(number: number) {
+    choose('')
+    setFailure('')
+    setPage(null)
+    setQuery({ page: number })
+  }
+
+  return <div className="company-picker">
+    {!page && !failure && <p role="status">Loading companies…</p>}
+    {page && page.results.length === 0 && <p>No active company memberships.</p>}
+    {page && page.results.length > 0 && <>
+      <label className="field">Company
+        <select value={selected?.id ?? ''} onChange={event => choose(event.target.value)}>
+          <option value="">Choose a company</option>
+          {page.results.map(company => <option key={company.id} value={company.id}>
+            {company.name} ({company.code})
+          </option>)}
+        </select>
+      </label>
+      {page.previous && <button className="text-action" onClick={() => load(query.page - 1)}>Previous</button>}
+      {page.next && <button className="text-action" onClick={() => load(query.page + 1)}>Next</button>}
+    </>}
+    {pending && <p role="status">Checking access…</p>}
+    {selected && <p role="status">Current company · {selected.name}</p>}
+    {(failure || error) && <p role="alert">{failure || error}</p>}
+    <button className="text-action" onClick={() => load(1)}>Reload companies</button>
+  </div>
+}
