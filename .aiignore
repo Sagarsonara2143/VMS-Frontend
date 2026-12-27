@@ -1,0 +1,206 @@
+
+# ==========================================
+# AI IGNORE POLICY
+# ==========================================
+
+# ------------------------------------------
+# 1. Environment variables and secrets
+# ------------------------------------------
+.env
+.env.*
+**/.env
+**/.env.*
+
+!.env.example
+!.env.template
+!.env.sample
+
+**/secrets/
+**/.secrets/
+**/credentials/
+**/credentials.json
+**/secrets.json
+**/service-account*.json
+**/client_secret*.json
+
+# ------------------------------------------
+# 2. Private keys and certificates
+# ------------------------------------------
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/id_rsa
+**/id_ed25519
+**/.ssh/
+
+# ------------------------------------------
+# 3. Authentication and registry configuration
+# ------------------------------------------
+**/.npmrc
+**/.yarnrc
+**/.yarnrc.yml
+**/.netrc
+**/.git-credentials
+**/.aws/
+**/.kube/
+**/.docker/config.json
+
+# ------------------------------------------
+# 4. Dependencies
+# ------------------------------------------
+**/node_modules/
+**/bower_components/
+**/.pnpm-store/
+**/.yarn/cache/
+
+# ------------------------------------------
+# 5. Build and generated output
+# ------------------------------------------
+**/dist/
+**/build/
+**/out/
+**/.next/
+**/.nuxt/
+**/.output/
+**/.vite/
+**/.turbo/
+**/.cache/
+**/storybook-static/
+**/*.tsbuildinfo
+**/*.min.js
+**/*.min.css
+**/*.map
+
+# ------------------------------------------
+# 6. Version control internals
+# ------------------------------------------
+**/.git/
+**/.svn/
+**/.hg/
+
+# ------------------------------------------
+# 7. IDE and editor configuration
+# ------------------------------------------
+**/.vscode/
+**/.idea/
+**/.vs/
+**/*.code-workspace
+**/*.suo
+**/*.swp
+**/*.swo
+
+# ------------------------------------------
+# 8. Logs and debugging files
+# ------------------------------------------
+**/logs/
+**/*.log
+**/npm-debug.log*
+**/yarn-debug.log*
+**/yarn-error.log*
+**/pnpm-debug.log*
+**/debug/
+**/crash-dumps/
+
+# ------------------------------------------
+# 9. Test output and coverage
+# ------------------------------------------
+**/coverage/
+**/.nyc_output/
+**/test-results/
+**/playwright-report/
+**/playwright/.auth/
+**/cypress/screenshots/
+**/cypress/videos/
+
+# ------------------------------------------
+# 10. Tests - skip during unrelated tasks
+# Allow relevant tests when required.
+# ------------------------------------------
+**/tests/
+**/__tests__/
+**/__snapshots__/
+**/e2e/
+**/*.test.ts
+**/*.test.tsx
+**/*.test.js
+**/*.test.jsx
+**/*.spec.ts
+**/*.spec.tsx
+**/*.spec.js
+**/*.spec.jsx
+
+# ------------------------------------------
+# 11. Dependency lock files
+# Skip unless working on dependencies.
+# ------------------------------------------
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lock
+bun.lockb
+
+# ------------------------------------------
+# 12. Database and sensitive data
+# ------------------------------------------
+**/*.db
+**/*.sqlite
+**/*.sqlite3
+**/*.dump
+**/database-backups/
+**/private-data/
+**/production-data/
+**/uploads/
+
+# ------------------------------------------
+# 13. Temporary and backup files
+# ------------------------------------------
+**/tmp/
+**/temp/
+**/backup/
+**/backups/
+**/*.tmp
+**/*.bak
+**/*.old
+**/*.orig
+
+# ------------------------------------------
+# 14. Operating system files
+# ------------------------------------------
+**/.DS_Store
+**/Thumbs.db
+**/desktop.ini
+
+# ------------------------------------------
+# 15. Binary assets and media
+# Inspect only when required for UI work.
+# ------------------------------------------
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+**/*.gif
+**/*.ico
+**/*.mp4
+**/*.mp3
+**/*.woff
+**/*.woff2
+**/*.ttf
+**/*.otf
+**/*.zip
+**/*.tar
+**/*.gz
+**/*.rar
+**/*.exe
+
+# ------------------------------------------
+# 16. Local deployment secrets
+# ------------------------------------------
+**/docker-compose.override.yml
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+**/kubeconfig
