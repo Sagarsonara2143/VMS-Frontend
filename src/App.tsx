@@ -1,121 +1,60 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { ApiError } from '@/shared/services/api/client'
+import { checkHealth } from '@/shared/services/api/health'
+import { AuthLayout } from '@/layouts/AuthLayout'
+import { LoginPage } from '@/pages/auth/LoginPage'
 import './App.css'
 
+type State = 'checking' | 'connected' | 'unavailable' | 'starting'
+
+const messages: Record<State, [string, string]> = {
+  checking: ['Checking connection…', 'Waiting for the visitor management service.'],
+  connected: ['Connected', 'The service and database are responding.'],
+  starting: ['Service unavailable', 'The service is responding but is not ready. Try again shortly.'],
+  unavailable: ['Connection failed', 'Check that the backend is running, then try again.'],
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState<State>('checking')
+  const [reference, setReference] = useState<string | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    checkHealth(signal).then(
+      () => {
+        if (!signal.aborted) setState('connected')
+      },
+      (error: unknown) => {
+        if (signal.aborted) return
+        setReference(error instanceof ApiError ? error.requestId : null)
+        setState(error instanceof ApiError && error.status === 503 ? 'starting' : 'unavailable')
+      },
+    )
+    return () => controller.abort()
+  }, [attempt])
+
+  function retry() {
+    setState('checking')
+    setReference(null)
+    setAttempt((previous) => previous + 1)
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <AuthLayout>
+      <LoginPage />
+      <section className="connection" aria-label="Connection status">
+        <div role="status" aria-live="polite">
+          <strong data-state={state}>{messages[state][0]}</strong>
+          {state !== 'connected' && <p>{messages[state][1]}</p>}
+          {reference && <small>Request ID {reference}</small>}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+        <button type="button" onClick={retry} disabled={state === 'checking'}>
+          {state === 'connected' ? 'Check again' : state === 'checking' ? 'Checking…' : 'Retry'}
         </button>
       </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </AuthLayout>
   )
 }
 

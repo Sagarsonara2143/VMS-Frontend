@@ -1,4 +1,18 @@
-# React + TypeScript + Vite
+# VMS frontend
+
+**Task 3 — Development sessions.** [Session contract](../VMS-Backend/docs/contracts/session.md). The page restores the session on load, signs in with email and password, displays the authenticated email and signs out. Keep Vite and Django on the same browser origin through the proxy. Run `node --test tests/*.test.mjs` for client contract tests. Live verification requires the approved backend schema. Production auth remains disabled.
+
+**Task 2 — Identity and sign-in layout.** The responsive email and password form uses one global email per account. Tenant membership is separate. Task 3 connects the form to the development API. Check the connection independently below the form.
+
+## Phase 1 connection check
+
+With the existing development dependencies available, run `npm run dev`. Vite proxies `/health/` and `/api/` to `http://127.0.0.1:8000`. For a different loopback port, export `VMS_DEV_BACKEND` before starting Vite. Keep credentials out of browser settings. Deployed environments must route those paths through a same-origin reverse proxy.
+
+The startup screen checks liveness then database readiness. Retry after a failure or check again after success. A successful probe does not establish a user session. See the [backend contract](../VMS-Backend/docs/contracts/health.md) and [Phase 1 plan](Project_docs/Phase1-Implementation-Plan.md).
+
+Run `node --test tests/health.test.mjs` with Node 24+ for the isolated client checks. Run `npm run lint`, `npm run typecheck` and `npm run build` for project checks. Confirm the screen with Django offline, PostgreSQL unavailable and both available before closing Task 1.
+
+## React and Vite tooling
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
