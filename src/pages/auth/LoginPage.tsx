@@ -1,3 +1,4 @@
+import { CompanyApplications } from '@/features/tenants/CompanyApplications'
 import { RolePanel } from '@/features/roles/RolePanel'
 import { useTenant } from '@/features/tenants/context'
 import { TenantProvider } from '@/features/tenants/TenantProvider'
@@ -8,12 +9,20 @@ import { TextField } from '@/shared/components/forms/TextField'
 import { ApiError } from '@/shared/services/api/client'
 
 import { getResetProof } from '@/features/auth/resetLink'
+import { RegistrationPage } from './RegistrationPage'
 import { RecoveryPage } from './RecoveryPage'
 
 export function LoginPage() {
   const [recovery, setRecovery] = useState(Boolean(getResetProof()))
+  const [register, setRegister] = useState(location.hash === '#register')
+  useEffect(() => {
+    const navigate = () => setRegister(location.hash === '#register')
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+  if (register) return <RegistrationPage back={() => { location.hash = '' }} />
   return recovery ? <RecoveryPage back={() => setRecovery(false)} />
-    : <SignIn openRecovery={() => setRecovery(true)} />
+    : <SignIn openRegistration={() => { location.hash = 'register' }} openRecovery={() => setRecovery(true)} />
 }
 
 function SelectedRoles() {
@@ -21,7 +30,8 @@ function SelectedRoles() {
   return selected ? <RolePanel key={selected.id} company={selected.id} /> : null
 }
 
-function SignIn({ openRecovery }: { openRecovery: () => void }) {
+function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; openRegistration: () => void }) {
+  const [onboarding, setOnboarding] = useState(false)
   const [pending, setPending] = useState<Challenge | null>(null)
   const [codes, setCodes] = useState<string[]>([])
   const [email, setEmail] = useState('')
@@ -78,6 +88,7 @@ function SignIn({ openRecovery }: { openRecovery: () => void }) {
 
   async function logout() {
     setBusy(true)
+    setOnboarding(false)
     setEmail('')
     setLogoutFailed(true)
     try {
@@ -132,7 +143,11 @@ function SignIn({ openRecovery }: { openRecovery: () => void }) {
   if (email || logoutFailed) return <section>
     <h1>{email ? 'Signed in' : 'Sign out'}</h1>
     {email && <p>{email}</p>}
-    {email && <TenantProvider key={email}>
+    {email && <button className="text-action" onClick={() => setOnboarding(!onboarding)}>
+      {onboarding ? 'Back to companies' : 'Company applications'}
+    </button>}
+    {email && onboarding && <CompanyApplications key={email} email={email} />}
+    {email && !onboarding && <TenantProvider key={email}>
       <CompanyPicker />
       <SelectedRoles />
     </TenantProvider>}
@@ -154,7 +169,10 @@ function SignIn({ openRecovery }: { openRecovery: () => void }) {
           <button className="primary" type="submit">{busy ? 'Please wait…' : 'Sign in'}</button>
         </fieldset>
       </form>
-      <button className="text-action" disabled={busy} onClick={openRecovery}>Forgot password?</button>
+      <div className="login-actions">
+        <button className="text-action" disabled={busy} onClick={openRecovery}>Forgot password?</button>
+        <button className="text-action" disabled={busy} onClick={openRegistration}>Register your company</button>
+      </div>
       {message && <p role="alert">{message}</p>}
     </section>
   )

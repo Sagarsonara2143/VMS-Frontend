@@ -24,7 +24,7 @@ export function RecoveryPage({ back }: { back: () => void }) {
         }
         await resetPassword(resetProof, next)
         clearResetProof()
-        setDone('Password changed. Sign in with your new password.')
+        setDone(resetProof.invitation ? 'Account ready. Sign in with your new password.' : 'Password changed. Sign in with your new password.')
       } else {
         await forgotPassword(String(fields.get('email')).trim())
         setDone('If the account is eligible, check your inbox for a reset link.')
@@ -40,7 +40,7 @@ export function RecoveryPage({ back }: { back: () => void }) {
   }
 
   return <section>
-    <h1>Password recovery</h1>
+    <h1>{resetProof?.invitation ? 'Set up your account' : 'Password recovery'}</h1>
     {done ? <p role="status">{done}</p> : <form method="post" onSubmit={submit}>
       <fieldset disabled={busy}>
         {resetProof ? <>
@@ -50,7 +50,7 @@ export function RecoveryPage({ back }: { back: () => void }) {
             autoComplete="new-password" required />
         </> : <TextField id="email" name="email" label="Email address" type="email"
           autoComplete="email" required maxLength={254} />}
-        <button className="primary" type="submit">{resetProof ? 'Change password' : 'Send reset link'}</button>
+        <button className="primary" type="submit">{resetProof?.invitation ? 'Accept invitation' : resetProof ? 'Change password' : 'Send reset link'}</button>
       </fieldset>
     </form>}
     {error && <p role="alert">{error}</p>}

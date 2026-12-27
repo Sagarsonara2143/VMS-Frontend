@@ -18,7 +18,9 @@ export function CompanyPicker() {
       (reason: unknown) => {
         if (!controller.signal.aborted) setFailure(reason instanceof ApiError && reason.status === 401
           ? 'Session expired. Sign out and sign in again.'
-          : 'Company directory unavailable. Try again later.')
+          : reason instanceof ApiError && reason.status === 503
+            ? 'Company directory unavailable. Ask an administrator to check the tenant database setup.'
+            : 'Company directory unavailable. Try again later.')
       },
     )
     return () => controller.abort()

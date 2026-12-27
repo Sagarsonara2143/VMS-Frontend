@@ -1,6 +1,8 @@
 import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
 
 export const capabilities = {
+  'organization.manage': 'Manage all company locations',
+  'organization.branch': 'Manage employees and gates at assigned branches',
   'roles.view': 'View roles',
   'roles.create': 'Create roles',
   'roles.assign': 'Grant and revoke roles',

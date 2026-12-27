@@ -1,3 +1,4 @@
+import { MasterPanel } from '@/features/masters/MasterPanel'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { ApiError } from '@/shared/services/api/client'
@@ -88,6 +89,8 @@ export function RolePanel({ company }: { company: string }) {
 
   const assignable = page?.results.filter(item => canAssign(grants, item)) ?? []
   return <section className="roles" aria-label="Company roles">
+    {(can(grants, 'organization.manage') || can(grants, 'organization.branch')) &&
+      <MasterPanel company={company} grants={grants} />}
     {can(grants, 'roles.view') && <button className="text-action" disabled={busy}
       onClick={() => navigate(query.number ? 0 : 1)}>{query.number ? 'Close roles' : 'Company roles'}</button>}
     {notice && <p role="status">{notice}</p>}
@@ -100,7 +103,9 @@ export function RolePanel({ company }: { company: string }) {
       </article>)}
       {page.previous && <button className="text-action" disabled={busy} onClick={() => navigate(query.number - 1)}>Previous</button>}
       {page.next && <button className="text-action" disabled={busy} onClick={() => navigate(query.number + 1)}>Next</button>}
-      {can(grants, 'roles.create') && <form onSubmit={submit}>
+      {(can(grants, 'organization.manage') || can(grants, 'organization.branch')) &&
+      <MasterPanel company={company} grants={grants} />}
+    {can(grants, 'roles.create') && <form onSubmit={submit}>
         <fieldset disabled={busy}>
           <legend>Create custom role</legend>
           <TextField id="role-name" name="name" label="Role name" maxLength={100} required />

@@ -40,3 +40,24 @@ export async function requestJson<T>(
 }
 
 export const getJson = requestJson
+
+export function browserPost<T>(
+  path: string,
+  validate: (value: unknown) => value is T,
+  body?: Record<string, unknown>,
+): Promise<T> {
+  const run = async () => {
+    const signal = new AbortController().signal
+    const { csrf } = await requestJson('auth/csrf/', (value): value is { csrf: string } =>
+      !!value && typeof value === 'object' && 'csrf' in value &&
+      typeof value.csrf === 'string' && value.csrf.length > 0, signal)
+    return requestJson(path, validate, signal, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+    })
+  }
+  return globalThis.navigator?.locks
+    ? navigator.locks.request('vms-session', run)
+    : run()
+}

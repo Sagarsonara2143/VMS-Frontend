@@ -1,9 +1,9 @@
-import { ApiError, requestJson } from '../../shared/services/api/client.ts'
+import { ApiError, browserPost, requestJson } from '../../shared/services/api/client.ts'
 
 type Profile = { email: string }
 type Login = { email: string; password: string; enroll?: boolean }
 export type Challenge = { challenge: string; setup_key?: string }
-export type ResetProof = { uid: string; token: string }
+export type ResetProof = { invitation?: boolean; uid: string; token: string }
 type Session = { access: string; recovery_codes?: string[] }
 let access: string | undefined
 let account: string | undefined
@@ -17,22 +17,11 @@ function hasText<K extends string>(key: K) {
 }
 
 async function write<T>(
-  action: 'login' | 'logout' | 'refresh' | 'mfa/verify' | 'forgot-password' | 'reset-password',
+  action: 'login' | 'logout' | 'refresh' | 'mfa/verify' | 'forgot-password' | 'reset-password' | 'accept-invitation',
   validate: (value: unknown) => value is T,
   body?: Record<string, string | boolean>,
 ): Promise<T> {
-  const run = async () => {
-    const signal = new AbortController().signal
-    const { csrf } = await requestJson('auth/csrf/', hasText('csrf'), signal)
-    return requestJson('auth/' + action + '/', validate, signal, {
-      method: 'POST',
-      headers: { 'X-CSRFToken': csrf, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body ?? {}),
-    })
-  }
-  return globalThis.navigator?.locks
-    ? navigator.locks.request('vms-session', run)
-    : run()
+  return browserPost('auth/' + action + '/', validate, body)
 }
 
 function refresh() {
@@ -126,8 +115,8 @@ export async function forgotPassword(email: string) {
 }
 
 export async function resetPassword(proof: ResetProof, password: string) {
-  await write('reset-password', (value): value is null => value === null,
-    { ...proof, new_password: password })
+  await write(proof.invitation ? 'accept-invitation' : 'reset-password', (value): value is null => value === null,
+    { uid: proof.uid, token: proof.token, new_password: password })
   generation++
   account = undefined
   access = undefined
@@ -145,6 +134,7 @@ export async function authenticatedPost<T>(
   body: Record<string, unknown>,
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
+  method: 'POST' | 'PATCH' = 'POST',
 ): Promise<T> {
   // Bearer-only endpoints. Never replay a write after a timeout or a denial.
   const version = generation
@@ -152,7 +142,7 @@ export async function authenticatedPost<T>(
   signal.throwIfAborted()
   if (!access || generation !== version) throw new ApiError(401)
   const result = await requestJson(path, validate, signal, {
-    method: 'POST',
+    method,
     headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
