@@ -2,19 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { success } from './responses.mjs'
-import { getSubscription, listPlans, startTrial } from '../src/features/billing/client.ts'
+import { getSubscription, listPlans, pay } from '../src/features/billing/client.ts'
 
-test('trial sends only a plan id and accepts server dates', async t => {
-  const application = randomUUID()
+test('self-service checkout uses CSRF and sends only the signed capability and plan', async t => {
+  const token = randomUUID()
   const plan = randomUUID()
+  const csrf = randomUUID()
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
-    if (url.endsWith('refresh/')) return success({ refresh: randomUUID(), access: randomUUID() })
-    assert.equal(url, '/api/v1/billing/subscriptions/' + application + '/')
-    assert.deepEqual(JSON.parse(options.body), { plan_id: plan })
-    return success({ status: 'trial', starts_at: '2026-01-01T00:00:00Z', ends_at: '2026-01-08T00:00:00Z', plan_code: 'basic' })
+    if (url.endsWith('csrf/')) return success({ csrf })
+    assert.equal(url, '/api/v1/billing/checkout/')
+    assert.equal(options.headers['X-CSRFToken'], csrf)
+    assert.deepEqual(JSON.parse(options.body), { payment_token: token, plan_id: plan })
+    return success({ url: 'https://checkout.stripe.com/c/pay/demo' })
   })
-  assert.equal((await startTrial(application, plan, new AbortController().signal)).status, 'trial')
+  assert.equal((await pay(token, plan)).url, 'https://checkout.stripe.com/c/pay/demo')
 })
 
 test('malformed catalog and unknown subscription states fail closed', async t => {

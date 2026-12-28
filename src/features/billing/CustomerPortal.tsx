@@ -22,8 +22,8 @@ export function CustomerPortal() {
 export function CheckoutReturn({ canceled }: { canceled: boolean }) {
   return <section>
     <h1>{canceled ? 'Checkout canceled' : 'Back from Checkout'}</h1>
-    <p>{canceled ? 'You can return to the original link to finish checkout.'
-      : 'Payment confirmation comes from Stripe. Company access still requires provider approval.'}</p>
+    <p>{canceled ? 'Your registration is saved. Use Continue to plans in your registration email to resume Checkout.'
+      : 'We’re confirming payment with Stripe. Once confirmed, your company activates automatically. Check your inbox for your one-time password setup link.'}</p>
     <CustomerPortal />
     <p><a className="text-action" href="/">Return to VMS</a></p>
   </section>

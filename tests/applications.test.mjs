@@ -5,10 +5,10 @@ import { randomUUID } from 'node:crypto'
 import { actionFor, decide } from '../src/features/tenants/applications.ts'
 import { resetPassword } from '../src/features/auth/session.ts'
 
-test('activation and reactivation wait for billing, suspension remains available', () => {
+test('automatic activation and paid reactivation, suspension remains available', () => {
   assert.equal(actionFor({ status: 'pending' }), null)
   assert.equal(actionFor({ status: 'suspended', plan_valid: false }), null)
-  assert.equal(actionFor({ status: 'pending', plan_valid: true }), 'activate')
+  assert.equal(actionFor({ status: 'pending', plan_valid: true }), null)
   assert.equal(actionFor({ status: 'suspended', plan_valid: true }), 'reactivate')
   assert.equal(actionFor({ status: 'active', plan_valid: false }), 'suspend')
   assert.equal(actionFor({ status: 'closed', plan_valid: true }), null)
@@ -24,7 +24,7 @@ test('provider decision never sends plan evidence and never retries conflicts', 
     assert.deepEqual(JSON.parse(options.body), { reason: 'Reviewed' })
     return new Response(null, { status: 409 })
   })
-  await assert.rejects(decide(randomUUID(), 'activate', 'Reviewed', new AbortController().signal), { status: 409 })
+  await assert.rejects(decide(randomUUID(), 'suspend', 'Reviewed', new AbortController().signal), { status: 409 })
   assert.equal(writes, 1)
 })
 
@@ -51,7 +51,7 @@ test('public registration uses CSRF without a login or session refresh', async t
     assert.equal(options.headers['X-CSRFToken'], csrf)
     assert.equal(options.headers.Authorization, undefined)
     calls.push([url, JSON.parse(options.body)])
-    return success(calls.length === 1 ? { accepted: true, expires_in: 600, resend_after: 60 } : { status: 'pending' })
+    return success(calls.length === 1 ? { accepted: true, expires_in: 600, resend_after: 60 } : { status: 'pending_payment', payment_token: randomUUID() })
   })
   await sendRegistrationCode(application)
   await verifyRegistration(application, code)

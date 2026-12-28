@@ -1,3 +1,4 @@
+import { ChoosePlan } from '@/features/billing/ChoosePlan'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CompanyFields } from '@/features/tenants/CompanyFields'
 import { companySteps } from '@/features/tenants/applicationFields'
@@ -11,6 +12,7 @@ const labels = [...companySteps.map(step => step.label), 'Verify']
 const verifyStep = companySteps.length
 
 export function RegistrationPage({ back }: { back: () => void }) {
+  const [token, setToken] = useState('')
   const [step, setStep] = useState(0)
   const [application, setApplication] = useState<Record<string, string>>({})
   const validation = useFormErrors()
@@ -89,7 +91,8 @@ export function RegistrationPage({ back }: { back: () => void }) {
     setBusy(true)
     try {
       if (verifying) {
-        await verifyRegistration(application, String(data.get('verification_code')))
+        const result = await verifyRegistration(application, String(data.get('verification_code')))
+        setToken(result.payment_token)
         setApplication({ code: application.code.toLowerCase() })
       } else {
         const fields = { ...application }
@@ -108,10 +111,11 @@ export function RegistrationPage({ back }: { back: () => void }) {
       } else if (status === 429) {
         const wait = cause instanceof ApiError && cause.retryAfter
         setError(wait ? 'Please try again in ' + wait + ' seconds.' : 'Too many requests. Wait before trying again.')
-      } else if (status === 400) setError(verifying
+      } else if (invalid.verification_code) return
+      else if (status === 400) setError(verifying
         ? 'Invalid or expired code. Check your email or request a new code.'
         : 'Check your company code, email addresses and time zone.')
-      else if (status === 409) setError('Check the administrator address and company code, then request a new code.')
+      else if (status === 409) setError('This email or company code is already registered. Resume payment from your email or sign in.')
       else if (status === 503 && !verifying) setError('Verification email unavailable. Please try again later.')
       else setError('Registration could not be confirmed. Please try again later.')
     } finally {
@@ -119,14 +123,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
     }
   }
 
-  if (step > verifyStep) return <section>
-    <h1 ref={title} tabIndex={-1}>Application pending</h1>
-    <p role="status">We received your application. Keep your company code <strong>{application.code}</strong> for reference.</p>
-    <p>Activation requires billing validation and provider approval. You don’t need to submit again.</p>
-    <p>Already have an account? Sign in with the verified email and search <strong>Company applications</strong> by code.</p>
-    <p>New administrators will receive a password setup link after activation.</p>
-    <button className="text-action" onClick={back}>Back to sign in</button>
-  </section>
+  if (token) return <ChoosePlan token={token} />
 
   return <section className="registration">
     <ol className="steps" aria-label="Registration progress">
@@ -164,7 +161,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
       </>}
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy || resending || (verifying && !expiry.seconds)} type="submit">
-        {busy ? 'Please wait…' : verifying ? 'Submit application' : lastDetails ? 'Send verification code' : 'Continue'}
+        {busy ? 'Please wait…' : verifying ? 'Continue to plans' : lastDetails ? 'Send verification code' : 'Continue'}
         <Icon name="arrow" />
       </button>
     </form>

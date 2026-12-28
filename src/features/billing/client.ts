@@ -1,14 +1,16 @@
+import { browserPost } from '../../shared/services/api/client.ts'
 import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
 
 export type Plan = {
   id: string; name: string; code: string; price: string; currency: string
-  cycle: 'monthly' | 'annual'; trial_days: number; branch_limit: number
+  cycle: 'monthly' | 'annual'; employee_limit: number; gate_limit: number; storage_gb: number
+  grace_days: number; is_visible: boolean; is_available: boolean; featured: boolean; branch_limit: number
   monthly_visit_limit: number; modules: string[]
 }
 type Catalog = { results: Plan[]; has_next: boolean }
 type Subscription = {
-  status: 'pending' | 'trial' | 'active' | 'scheduled' | 'expired' | 'revoked'
-  stripe_enabled?: boolean; plan_code: string | null; starts_at: string | null; ends_at: string | null
+  status: 'pending' | 'grace' | 'trial' | 'active' | 'scheduled' | 'expired' | 'revoked'
+  stripe_enabled?: boolean; paid_through?: string | null; plan_code: string | null; starts_at: string | null; ends_at: string | null
 }
 
 function isPlan(value: unknown): value is Plan {
@@ -17,16 +19,31 @@ function isPlan(value: unknown): value is Plan {
   return typeof row.id === 'string' && typeof row.name === 'string' && typeof row.code === 'string'
     && typeof row.price === 'string' && typeof row.currency === 'string'
     && (row.cycle === 'monthly' || row.cycle === 'annual')
-    && [row.trial_days, row.branch_limit, row.monthly_visit_limit].every(n => Number.isSafeInteger(n) && Number(n) >= 0)
+    && [row.grace_days, row.employee_limit, row.gate_limit, row.storage_gb, row.branch_limit, row.monthly_visit_limit].every(n => Number.isSafeInteger(n) && Number(n) >= 0)
+    && [row.is_visible, row.is_available, row.featured].every(flag => typeof flag === 'boolean')
     && Array.isArray(row.modules) && row.modules.every(item => typeof item === 'string')
+}
+
+function isCatalog(value: unknown): value is Catalog {
+  return !!value && typeof value === 'object' && 'results' in value && Array.isArray(value.results)
+    && value.results.every(isPlan) && 'has_next' in value && typeof value.has_next === 'boolean'
+}
+
+export function offers(payment_token: string, page: number) {
+  return browserPost('billing/offers/', isCatalog, { payment_token, page })
+}
+
+export function pay(payment_token: string, plan_id: string) {
+  return browserPost('billing/checkout/', value => stripeLink(value), { payment_token, plan_id })
 }
 
 function isSubscription(value: unknown): value is Subscription {
   if (!value || typeof value !== 'object') return false
   const row = value as Partial<Subscription>
   return typeof row.status === 'string'
-    && ['pending', 'trial', 'active', 'expired', 'scheduled', 'revoked'].includes(row.status)
+    && ['pending', 'grace', 'trial', 'active', 'expired', 'scheduled', 'revoked'].includes(row.status)
     && (row.plan_code === null || typeof row.plan_code === 'string')
+    && (row.paid_through == null || (typeof row.paid_through === 'string' && Number.isFinite(Date.parse(row.paid_through))))
     && [row.starts_at, row.ends_at].every(date => row.status === 'pending'
       ? date === null : typeof date === 'string' && Number.isFinite(Date.parse(date)))
 }
@@ -35,21 +52,21 @@ const plans = 'billing/plans/'
 const subscriptionPath = (id: string) => 'billing/subscriptions/' + encodeURIComponent(id) + '/'
 
 export function listPlans(page: number, signal: AbortSignal) {
-  return authenticatedGet(plans + '?page=' + page, (value): value is Catalog =>
-    !!value && typeof value === 'object' && 'results' in value && Array.isArray(value.results)
-    && value.results.every(isPlan) && 'has_next' in value && typeof value.has_next === 'boolean', signal)
+  return authenticatedGet(plans + '?page=' + page, isCatalog, signal)
 }
 
-export function createPlan(fields: Record<string, unknown>, signal: AbortSignal) {
-  return authenticatedPost(plans, fields, isPlan, signal)
+export function createPlan(fields: Record<string, unknown>, signal: AbortSignal, replaces?: string) {
+  return authenticatedPost(replaces ? plans + encodeURIComponent(replaces) + '/' : plans, fields, isPlan, signal)
+}
+
+export function publish(plan: Plan, signal: AbortSignal) {
+  const { is_available, is_visible, featured } = plan
+  return authenticatedPost(plans + encodeURIComponent(plan.id) + '/', { is_available, is_visible, featured },
+    isPlan, signal, 'PATCH')
 }
 
 export function getSubscription(id: string, signal: AbortSignal) {
   return authenticatedGet(subscriptionPath(id), isSubscription, signal)
-}
-
-export function startTrial(id: string, planId: string, signal: AbortSignal) {
-  return authenticatedPost(subscriptionPath(id), { plan_id: planId }, isSubscription, signal)
 }
 
 export function stripeLink(value: unknown, portal = false): value is { url: string } {

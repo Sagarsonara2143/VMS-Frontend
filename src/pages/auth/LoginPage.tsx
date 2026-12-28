@@ -1,3 +1,4 @@
+import { ChoosePlan } from '@/features/billing/ChoosePlan'
 import { CheckoutReturn, CustomerPortal } from '@/features/billing/CustomerPortal'
 import { PlansPanel } from '@/features/billing/Billing'
 import { CompanyApplications } from '@/features/tenants/CompanyApplications'
@@ -16,11 +17,22 @@ import { getResetProof } from '@/features/auth/resetLink'
 import { RegistrationPage } from './RegistrationPage'
 import { RecoveryPage } from './RecoveryPage'
 
+function paymentLink() {
+  return location.hash.startsWith('#subscribe?') ? new URLSearchParams(location.hash.slice(11)).get('token') : null
+}
+
 export function LoginPage() {
+  const [payment, setPayment] = useState(paymentLink)
+  useEffect(() => {
+    if (payment) history.replaceState(null, '', location.pathname + location.search)
+  }, [payment])
   const [recovery, setRecovery] = useState(Boolean(getResetProof()))
   const [register, setRegister] = useState(location.hash === '#register')
   useEffect(() => {
-    const navigate = () => setRegister(location.hash === '#register')
+    const navigate = () => {
+      setPayment(paymentLink())
+      setRegister(location.hash === '#register')
+    }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
@@ -31,6 +43,7 @@ export function LoginPage() {
   if (location.hash === '#billing/return' || location.hash === '#billing/cancel') {
     return <CheckoutReturn canceled={location.hash === '#billing/cancel'} />
   }
+  if (payment) return <ChoosePlan token={payment} />
   if (register) return <RegistrationPage back={() => { location.hash = '' }} />
   return recovery ? <RecoveryPage back={() => setRecovery(false)} />
     : <SignIn openRegistration={() => { location.hash = 'register' }} openRecovery={() => setRecovery(true)} />
@@ -181,12 +194,10 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       <div className="wordmark"><img src="/vms.svg" width="36" height="36" alt="" />VMS</div>
       <nav aria-label="Platform">
         <small>Workspace</small>
-        <button aria-current={!plans && !onboarding ? 'page' : undefined}
-          onClick={() => { setPlans(false); setOnboarding(false) }}><Icon name="grid" />Applications</button>
+        <button aria-current={!plans ? 'page' : undefined}
+          onClick={() => { setPlans(false); setOnboarding(false) }}><Icon name="grid" />Companies</button>
         {billing && <button aria-current={plans ? 'page' : undefined}
           onClick={() => { setOnboarding(false); setPlans(true) }}><Icon name="card" />Plans and pricing</button>}
-        <button aria-current={onboarding ? 'page' : undefined}
-          onClick={() => { setPlans(false); setOnboarding(true) }}><Icon name="building" />My companies</button>
       </nav>
       <footer>
         <div className="account"><b>{email.slice(0, 1).toUpperCase()}</b><div>Platform admin<small>{email}</small></div></div>
@@ -194,14 +205,11 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       </footer>
     </aside>
     <div className="workspace">
-    <header>Platform administration <span>/</span> <strong>{plans ? 'Billing' : onboarding ? 'Memberships' : 'Applications'}</strong></header>
-    <h1>{plans ? 'Plans and pricing' : onboarding ? 'My companies' : 'Company applications'}</h1>
-    <p>{plans ? 'Configure subscription terms, trials and usage limits.' : onboarding
-      ? 'Choose a company to manage its workspace.' : 'Review registrations, confirm billing and manage company access.'}</p>
-    {plans ? <PlansPanel /> : onboarding ? <TenantProvider key={email}>
-      <CompanyPicker review={() => setOnboarding(false)} />
-      <SelectedRoles />
-    </TenantProvider> : <CompanyApplications key={email} email={email} platform billing={billing} />}
+    <header>Platform administration <span>/</span> <strong>{plans ? 'Billing' : 'Companies'}</strong></header>
+    <h1>{plans ? 'Plans and pricing' : 'Companies'}</h1>
+    <p>{plans ? 'Manage published prices, modules and usage limits.' :
+      'Track registrations, subscriptions and company access across VMS.'}</p>
+    {plans ? <PlansPanel /> : <CompanyApplications key={email} platform billing={billing} />}
     </div>
   </section>
 
@@ -211,7 +219,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
     {email && <button className="text-action" onClick={() => setOnboarding(!onboarding)}>
       {onboarding ? 'Back to companies' : 'Company applications'}
     </button>}
-    {email && onboarding && <CompanyApplications key={email} email={email} />}
+    {email && onboarding && <CompanyApplications key={email} />}
     {email && !onboarding && <TenantProvider key={email}>
       <CompanyPicker />
       <SelectedRoles />

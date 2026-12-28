@@ -1,6 +1,6 @@
 import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
 
-export type Decision = 'activate' | 'suspend' | 'reactivate'
+export type Decision = 'suspend' | 'reactivate'
 type Application = {
   id: string; code: string; name: string; status: 'pending' | 'active' | 'suspended' | 'closed'
   created_at?: string; plan_valid?: boolean
@@ -22,7 +22,6 @@ const base = 'tenants/applications/'
 export function actionFor(row: Application): Decision | null {
   if (row.status === 'active') return 'suspend'
   if (row.plan_valid !== true) return null
-  if (row.status === 'pending') return 'activate'
   return row.status === 'suspended' ? 'reactivate' : null
 }
 
@@ -45,10 +44,6 @@ export function listApplications(page: number, search: string, signal: AbortSign
       'results' in value && Array.isArray(value.results) && value.results.every(application) &&
       'next' in value && (value.next === null || typeof value.next === 'string') &&
       'previous' in value && (value.previous === null || typeof value.previous === 'string'), signal)
-}
-
-export function apply(fields: Record<string, string>, signal: AbortSignal) {
-  return authenticatedPost(base, fields, application, signal)
 }
 
 export function decide(id: string, action: Decision, reason: string, signal: AbortSignal) {

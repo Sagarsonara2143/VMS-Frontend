@@ -21,7 +21,8 @@ export function timeLeft(deadline: number, now: number) {
 }
 
 export function verifyRegistration(application: Record<string, string>, code: string) {
-  return browserPost(path + 'verify/', (value): value is { status: 'pending' } =>
-    !!value && typeof value === 'object' && 'status' in value && value.status === 'pending',
+  return browserPost(path + 'verify/', (value): value is { status: 'pending_payment'; payment_token: string } =>
+    !!value && typeof value === 'object' && 'status' in value && value.status === 'pending_payment' &&
+    'payment_token' in value && typeof value.payment_token === 'string' && value.payment_token.length > 0,
   { application, verification_code: code.trim() })
 }

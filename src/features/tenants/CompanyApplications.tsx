@@ -3,22 +3,20 @@ import { SubscriptionPanel } from '@/features/billing/Billing'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { TextField } from '@/shared/components/forms/TextField'
-import { actionFor, apply, decide, listApplications, statuses, type StatusFilter, type Decision } from './applications'
+import { actionFor, decide, listApplications, statuses, type StatusFilter, type Decision } from './applications'
 
-import { CompanyFields } from './CompanyFields'
 import { fields } from './applicationFields'
 
 const symbols = { '': 'grid', pending: 'clock', active: 'active', suspended: 'pause', closed: 'archive' } as const
-const labels = { activate: 'Approve and activate', suspend: 'Suspend', reactivate: 'Reactivate' }
+const labels = { suspend: 'Suspend', reactivate: 'Reactivate' }
 
-export function CompanyApplications({ email, platform = false, billing = false }: { email: string; platform?: boolean; billing?: boolean }) {
+export function CompanyApplications({ platform = false, billing = false }: { platform?: boolean; billing?: boolean }) {
   const [review, setReview] = useState('')
   const [page, setPage] = useState<Awaited<ReturnType<typeof listApplications>> | null>(null)
   const [query, setQuery] = useState({ number: 1, search: '', status: '' as StatusFilter })
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
-  const register = useRef<HTMLDialogElement>(null)
   const write = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -52,7 +50,7 @@ export function CompanyApplications({ email, platform = false, billing = false }
     setQuery({ number, search, status })
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>, target?: { id: string; action: Decision }) {
+  async function submit(event: FormEvent<HTMLFormElement>, target: { id: string; action: Decision }) {
     event.preventDefault()
     if (busy) return
     const data = new FormData(event.currentTarget)
@@ -61,14 +59,9 @@ export function CompanyApplications({ email, platform = false, billing = false }
     setBusy(true)
     setMessage('')
     try {
-      const payload: Record<string, string> = {}
-      data.forEach((value, key) => { payload[key] = String(value).trim() })
-      const row = target
-        ? await decide(target.id, target.action, payload.reason, controller.signal)
-        : await apply(payload, controller.signal)
+      const row = await decide(target.id, target.action, String(data.get('reason')).trim(), controller.signal)
       if (controller.signal.aborted) return
-      register.current?.close()
-      load(1, target ? query.search : '', target ? query.status : '')
+      load(1)
       setMessage(row.name + ' · ' + row.status)
     } catch (error) {
       if (controller.signal.aborted) return
@@ -78,7 +71,7 @@ export function CompanyApplications({ email, platform = false, billing = false }
         setFailed('Access changed. Sign in again.')
       }
       setMessage(validationMessage(error) || (status === 409
-        ? target ? 'Check the plan, administrator and current status.' : 'Company code is already reserved.'
+        ? 'Check the plan, administrator and current status.'
         : status === 400 ? 'Check all fields, including the company code and time zone.'
         : status === 429 ? 'Too many requests. Try again later.' : 'Change not confirmed. Refresh before retrying.'))
     } finally {
@@ -104,9 +97,6 @@ export function CompanyApplications({ email, platform = false, billing = false }
       <h2>{query.status ? query.status[0].toUpperCase() + query.status.slice(1) : 'All'} applications</h2>
       <button className="reload" type="button" title="Refresh applications" aria-label="Refresh applications"
         disabled={busy} onClick={() => load(query.number)}><Icon name="refresh" /></button>
-      {page && <button className="primary add-company" disabled={busy} onClick={() => register.current?.showModal()}>
-        <Icon name="plus" />Register company
-      </button>}
     </div>
     {message && <p role="status">{message}</p>}
     {failed && <div className="directory-error">
@@ -115,18 +105,6 @@ export function CompanyApplications({ email, platform = false, billing = false }
     </div>}
     {!page && !failed && <p role="status">Loading applications…</p>}
     {page && <>
-      <dialog ref={register} aria-labelledby="register-heading">
-        <button className="reload" aria-label="Close" disabled={busy} onClick={() => register.current?.close()}><Icon name="close" /></button>
-        <h2 id="register-heading">Register a company</h2>
-        <p>Activation requires a validated billing plan and provider approval.</p>
-        {message && <p role="alert">{message}</p>}
-        <form onSubmit={submit}>
-          <fieldset disabled={busy}>
-            <CompanyFields email={page.can_manage ? undefined : email} locked={!page.can_manage} />
-            <button className="primary">Submit application</button>
-          </fieldset>
-        </form>
-      </dialog>
       <form className="application-search" onSubmit={event => {
         event.preventDefault()
         load(1, String(new FormData(event.currentTarget).get('search')).trim())
@@ -146,7 +124,7 @@ export function CompanyApplications({ email, platform = false, billing = false }
           <div className="application-heading">
             <div className="company-name"><b>{row.name.slice(0, 1).toUpperCase()}</b><div><strong>{row.name}</strong><small>{row.code}</small></div></div>
             <span>{row.created_at ? new Date(row.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</span>
-            <span className="application-status" data-status={row.status}>{row.status}</span>
+            <span className="application-status" data-status={row.status}>{row.status === 'pending' ? 'Pending payment' : row.status}</span>
             {page.can_manage && <>
               <span>{row.plan_valid ? 'Validated' : 'Awaiting validation'}</span>
               <button className="text-action review-action" aria-expanded={review === row.id} onClick={() => setReview(review === row.id ? '' : row.id)}>
@@ -154,7 +132,7 @@ export function CompanyApplications({ email, platform = false, billing = false }
               </button>
             </>}
           </div>
-          {!page.can_manage && row.status === 'pending' && <p>Waiting for billing validation and provider approval.</p>}
+          {!page.can_manage && row.status === 'pending' && <p>Pending payment. Use the link in your registration email.</p>}
           {page.can_manage && review === row.id && <div className="review-body">
             <dl>{fields.map(([key, label]) => <div key={key}>
               <dt>{label}</dt><dd>{String(Reflect.get(row, key) ?? '')}</dd>
@@ -164,7 +142,7 @@ export function CompanyApplications({ email, platform = false, billing = false }
             {billing && review === row.id && <SubscriptionPanel id={row.id} pending={row.status === 'pending'}
               refresh={() => load(query.number)} />}
             {!action && !row.plan_valid && row.status !== 'closed' &&
-              <p>Activation requires a current plan from billing. Refresh after validation.</p>}
+              <p>A confirmed subscription activates a new company automatically.</p>}
             {action && <form onSubmit={event => submit(event, { id: row.id, action })}>
               <fieldset disabled={busy}>
                 <TextField id={'reason-' + row.id} name="reason" label="Decision reason" maxLength={300} required />
