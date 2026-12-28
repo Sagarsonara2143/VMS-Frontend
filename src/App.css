@@ -150,3 +150,55 @@
 }
 .verification-actions button:disabled { color: var(--muted); text-decoration: none; }
 #verification_code { letter-spacing: .18em; font-variant-numeric: tabular-nums; }
+
+/* The platform workspace replaces the sign-in illustration after authorization. */
+.auth-layout:has(.platform) { display: block; background: var(--wash); padding: 0; }
+.auth-layout:has(.platform) > .brand { display: none; }
+.auth-content:has(.platform) { max-width: 80rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem) 4rem; }
+.auth-content > .platform:first-child { width: 100%; margin: 0; }
+.platform-bar, .application-heading, .application-search { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.platform-bar {
+  background: linear-gradient(110deg, var(--deep), var(--forest)); color: white;
+  padding: 1rem 1.5rem; border-radius: 1.25rem; margin-bottom: 2rem;
+  font-size: .9rem; overflow-wrap: anywhere;
+}
+.platform-bar .wordmark { margin-right: auto; }
+.platform-bar .text-action { color: var(--mint); }
+.status-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; margin: 1.6rem 0 1rem; }
+.applications .status-cards button {
+  text-align: left; padding: 1rem; margin: 0; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 1rem; color: var(--muted); font-size: .9rem; font-weight: 600; text-transform: capitalize;
+}
+.status-cards strong { display: block; margin-top: .5rem; font-size: 2rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.status-cards button:hover { border-color: var(--accent); }
+.status-cards button[aria-pressed="true"] { background: var(--forest); color: var(--mint); }
+.platform .applications > details, .platform .applications article {
+  background: var(--surface); padding: 1.35rem; border: 1px solid var(--line); border-radius: 1rem; margin-bottom: .8rem;
+}
+.application-search { align-items: end; margin: 1.25rem 0; }
+.application-search .field { flex: 1 1 16rem; min-width: 0; }
+.application-heading { margin-bottom: 1rem; color: var(--muted); font-size: .9rem; }
+.application-heading strong { font-size: 1.15rem; color: var(--ink); }
+.application-status { border-radius: 2rem; padding: .4rem .85rem; background: var(--wash); text-transform: capitalize; margin-left: auto; font-weight: 600; }
+.application-status[data-status="pending"] { color: #825010; background: #fff3d5; }
+.application-status[data-status="active"] { color: var(--forest); background: var(--mint); }
+.application-status[data-status="suspended"] { color: var(--alert); background: var(--alert-bg); }
+.platform .applications article details { padding-bottom: 0; }
+.platform .applications dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .8rem; }
+.platform .applications article fieldset { max-width: 32rem; }
+@media (max-width: 750px) {
+  .status-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-cards button:first-child { grid-column: 1 / -1; }
+  .platform-bar { gap: .4rem 1rem; padding: 1rem; }
+  .platform-bar > span { width: 100%; }
+  .platform-bar .wordmark span { display: inline; }
+}
+
+.billing-panel { margin: 1rem 0; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
+.billing-panel summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+.billing-grid, .billing-panel .plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-block: 1.25rem; }
+.plan-card { background: var(--wash); padding: 1.2rem; border-radius: var(--radius); overflow-wrap: anywhere; }
+.plan-card h3 { margin: .5rem 0; }
+.plan-card small { color: var(--muted); }
+.billing-panel .enroll { margin-top: .6rem; text-transform: capitalize; }
+.plan-form .primary { align-self: end; }

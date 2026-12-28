@@ -1,6 +1,6 @@
 import { ApiError, browserPost, isEmptyData, requestJson } from '../../shared/services/api/client.ts'
 
-type Profile = { email: string }
+type Profile = { email: string; can_manage_companies?: boolean; can_manage_billing?: boolean }
 type Login = { email: string; password: string; enroll?: boolean }
 export type Challenge = { challenge: string; setup_key?: string }
 export type ResetProof = { invitation?: boolean; uid: string; token: string }

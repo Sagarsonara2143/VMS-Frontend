@@ -108,3 +108,22 @@ test('registration respects retry headers and rejects malformed delivery times',
   await assert.rejects(sendRegistrationCode({}), { status: 502 })
   assert.equal(attempts, 2)
 })
+
+test('provider filters use server totals and reject malformed counts', async t => {
+  const { listApplications } = await import('../src/features/tenants/applications.ts')
+  const totals = { pending: 5, active: 2, suspended: 1, closed: 0 }
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
+    if (url.endsWith('refresh/')) return success({ refresh: randomUUID(), access: randomUUID() })
+    if (url.endsWith('me/')) return success({ email: 'person@example.org' })
+    const query = new URL(url, 'https://example.org').searchParams
+    assert.equal(query.get('status'), 'pending')
+    assert.equal(query.get('search'), 'A & B')
+    assert.equal(query.get('page'), '2')
+    return success({ can_manage: true, totals, results: [], next: null, previous: null })
+  })
+  const load = () => listApplications(2, 'A & B', new AbortController().signal, 'pending')
+  assert.deepEqual((await load()).totals, totals)
+  totals.pending = -1
+  await assert.rejects(load(), { status: 502 })
+})

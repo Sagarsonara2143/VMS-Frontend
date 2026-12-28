@@ -1,3 +1,4 @@
+import { PlansPanel } from '@/features/billing/Billing'
 import { CompanyApplications } from '@/features/tenants/CompanyApplications'
 import { RolePanel } from '@/features/roles/RolePanel'
 import { useTenant } from '@/features/tenants/context'
@@ -37,10 +38,19 @@ function SelectedRoles() {
 }
 
 function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; openRegistration: () => void }) {
+  const [plans, setPlans] = useState(false)
   const [onboarding, setOnboarding] = useState(false)
   const [pending, setPending] = useState<Challenge | null>(null)
   const [codes, setCodes] = useState<string[]>([])
-  const [email, setEmail] = useState('')
+  const [identity, setIdentity] = useState<Awaited<ReturnType<typeof profile>> | null>(null)
+  const email = identity?.email
+  const provider = identity?.can_manage_companies === true
+
+  useEffect(() => {
+    if (!provider) return
+    document.title = 'VMS · Platform administration'
+    return () => { document.title = 'VMS · Sign in' }
+  }, [provider])
   const validation = useFormErrors()
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState('')
@@ -49,7 +59,8 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
   const [offline, setOffline] = useState(false)
 
   useEffect(() => onSessionExpired(() => {
-    setEmail('')
+    setIdentity(null)
+    setPlans(false)
     setOnboarding(false)
     setPending(null)
     setCodes([])
@@ -59,7 +70,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
   useEffect(() => {
     let active = true
     profile().then(
-      (user) => { if (active) setEmail(user.email) },
+      (user) => { if (active) setIdentity(user) },
       (error: unknown) => {
         if (active && !(error instanceof ApiError && error.status === 401)) setOffline(true)
       },
@@ -80,7 +91,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
         const backup = await verifyFactor(pending.challenge, String(fields.get('code')).trim())
         setPending(null)
         if (backup.length) setCodes(backup)
-        else setEmail((await profile()).email)
+        else setIdentity(await profile())
         return
       }
       const user = await signIn({
@@ -89,7 +100,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
         enroll: fields.has('enroll'),
       })
       if ('challenge' in user) setPending(user)
-      else setEmail(user.email)
+      else setIdentity(user)
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0
       const invalid = validation.capture(error)
@@ -106,8 +117,9 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
 
   async function logout() {
     setBusy(true)
+    setPlans(false)
     setOnboarding(false)
-    setEmail('')
+    setIdentity(null)
     setLogoutFailed(true)
     try {
       await signOut()
@@ -157,6 +169,26 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       setBusy(true)
       setAttempt(attempt + 1)
     }}>Retry session</button>
+  </section>
+
+  const billing = identity?.can_manage_billing === true
+  if (email && provider) return <section className="platform">
+    <header className="platform-bar">
+      <div className="wordmark"><img src="/vms.svg" width="36" height="36" alt="" />VMS<span>Platform administration</span></div>
+      <span>{email}</span>
+      {billing && <button className="text-action" onClick={() => { setOnboarding(false); setPlans(!plans) }}>
+        {plans ? 'Company applications' : 'Plans and pricing'}
+      </button>}
+      <button className="text-action" onClick={() => { setPlans(false); setOnboarding(!onboarding) }}>
+        {onboarding ? 'Platform dashboard' : 'My companies'}
+      </button>
+      <button className="text-action" disabled={busy} onClick={logout}>Sign out</button>
+    </header>
+    <h1>{plans ? 'Plans and pricing' : onboarding ? 'My companies' : 'Company applications'}</h1>
+    {plans ? <PlansPanel /> : onboarding ? <TenantProvider key={email}>
+      <CompanyPicker />
+      <SelectedRoles />
+    </TenantProvider> : <CompanyApplications key={email} email={email} platform billing={billing} />}
   </section>
 
   if (email || logoutFailed) return <section>
