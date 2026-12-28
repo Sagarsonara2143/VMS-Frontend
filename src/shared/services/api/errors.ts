@@ -20,12 +20,15 @@ export class ApiError extends Error {
   readonly requestId: string | null
   readonly code: string
   readonly errors: FieldErrors
+  readonly retryAfter: number | null
 
-  constructor(status: number, requestId: string | null = null, body?: unknown) {
+  constructor(status: number, requestId: string | null = null, body?: unknown, retryAfter?: string | null) {
     const failure = isRecord(body) && body.success === false && typeof body.message === 'string'
     const data = failure && isRecord(body.data) ? body.data : {}
     super(failure ? String(body.message) : 'Request failed')
     this.status = status
+    const seconds = Number(retryAfter)
+    this.retryAfter = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null
     this.requestId = requestId ?? (typeof data.request_id === 'string' ? data.request_id : null)
     this.code = typeof data.code === 'string' ? data.code : 'request_failed'
     this.errors = status === 400 && this.code === 'validation_error' ? fieldErrors(data.errors) : {}

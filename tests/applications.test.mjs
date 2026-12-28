@@ -51,7 +51,7 @@ test('public registration uses CSRF without a login or session refresh', async t
     assert.equal(options.headers['X-CSRFToken'], csrf)
     assert.equal(options.headers.Authorization, undefined)
     calls.push([url, JSON.parse(options.body)])
-    return success(calls.length === 1 ? { accepted: true } : { status: 'pending' })
+    return success(calls.length === 1 ? { accepted: true, expires_in: 600, resend_after: 60 } : { status: 'pending' })
   })
   await sendRegistrationCode(application)
   await verifyRegistration(application, code)
@@ -87,4 +87,24 @@ test('registration steps collect each required company field exactly once', asyn
   const { companySteps, fields } = await import('../src/features/tenants/applicationFields.ts')
   const required = [...fields.map(([name]) => name), 'date_format']
   assert.deepEqual(companySteps.flatMap(step => step.names).sort(), required.sort())
+})
+
+test('registration waits use server deadlines and never show negative seconds', async () => {
+  const { timeLeft } = await import('../src/features/tenants/registration.ts')
+  assert.deepEqual(timeLeft(600000, 0), { seconds: 600, label: '10:00' })
+  assert.deepEqual(timeLeft(60000, 59500), { seconds: 1, label: '0:01' })
+  assert.deepEqual(timeLeft(60000, 130000), { seconds: 0, label: '0:00' })
+})
+
+test('registration respects retry headers and rejects malformed delivery times', async t => {
+  const { sendRegistrationCode } = await import('../src/features/tenants/registration.ts')
+  let attempts = 0
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
+    if (++attempts === 1) return new Response(null, { status: 429, headers: { 'Retry-After': '37' } })
+    return success({ accepted: true, expires_in: -1, resend_after: 0 })
+  })
+  await assert.rejects(sendRegistrationCode({}), { status: 429, retryAfter: 37 })
+  await assert.rejects(sendRegistrationCode({}), { status: 502 })
+  assert.equal(attempts, 2)
 })

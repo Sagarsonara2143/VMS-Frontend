@@ -27,7 +27,7 @@ export async function requestJson<T>(
     })
     const id = response.headers.get('X-Request-ID')
     const body: unknown = await response.json().catch(() => undefined)
-    if (!response.ok) throw new ApiError(response.status, id, body)
+    if (!response.ok) throw new ApiError(response.status, id, body, response.headers.get('Retry-After'))
     if (!isRecord(body) || body.success !== true || typeof body.message !== 'string' ||
         !validate(body.data)) throw new ApiError(502, id)
     return body.data

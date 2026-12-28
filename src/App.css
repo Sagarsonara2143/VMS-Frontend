@@ -144,3 +144,9 @@
 }
 .field [aria-invalid="true"], .field input:user-invalid { border-color: var(--alert); }
 .field-error { color: var(--alert); font-size: .85rem; line-height: 1.4; font-weight: 500; }
+.verification-actions {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: .25rem 1rem; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums;
+}
+.verification-actions button:disabled { color: var(--muted); text-decoration: none; }
+#verification_code { letter-spacing: .18em; font-variant-numeric: tabular-nums; }

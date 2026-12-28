@@ -1,9 +1,10 @@
+import { memo } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 
 import { CompanyTimeZone } from './CompanyTimeZone'
 import { fields } from './applicationFields'
 
-export function CompanyFields({ email, locked = false, names, errors = {} }: {
+export const CompanyFields = memo(function CompanyFields({ email, locked = false, names, errors = {} }: {
   email?: string
   locked?: boolean
   names?: readonly string[]
@@ -25,4 +26,4 @@ export function CompanyFields({ email, locked = false, names, errors = {} }: {
       {['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'].map(format => <option key={format}>{format}</option>)}
     </select>{errors.date_format && <small className="field-error" id="date-error">{errors.date_format}</small>}</label>}
   </>
-}
+})
