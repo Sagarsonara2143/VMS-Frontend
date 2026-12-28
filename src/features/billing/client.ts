@@ -8,7 +8,7 @@ export type Plan = {
 type Catalog = { results: Plan[]; has_next: boolean }
 type Subscription = {
   status: 'pending' | 'trial' | 'active' | 'scheduled' | 'expired' | 'revoked'
-  plan_code: string | null; starts_at: string | null; ends_at: string | null
+  stripe_enabled?: boolean; plan_code: string | null; starts_at: string | null; ends_at: string | null
 }
 
 function isPlan(value: unknown): value is Plan {
@@ -50,4 +50,21 @@ export function getSubscription(id: string, signal: AbortSignal) {
 
 export function startTrial(id: string, planId: string, signal: AbortSignal) {
   return authenticatedPost(subscriptionPath(id), { plan_id: planId }, isSubscription, signal)
+}
+
+export function stripeLink(value: unknown, portal = false): value is { url: string } {
+  if (!value || typeof value !== 'object' || !('url' in value) || typeof value.url !== 'string') return false
+  try {
+    const url = new URL(value.url)
+    return !url.username && !url.password && (portal
+      ? url.origin === 'https://billing.stripe.com' && url.pathname.startsWith('/p/login/')
+      : url.origin === 'https://checkout.stripe.com')
+  } catch {
+    return false
+  }
+}
+
+export function issueCheckout(id: string, planId: string, signal: AbortSignal) {
+  return authenticatedPost('billing/checkout/' + encodeURIComponent(id) + '/', { plan_id: planId },
+    value => stripeLink(value), signal)
 }

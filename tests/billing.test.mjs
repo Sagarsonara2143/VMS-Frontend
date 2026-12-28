@@ -23,3 +23,14 @@ test('malformed catalog and unknown subscription states fail closed', async t =>
   await assert.rejects(listPlans(1, signal), { status: 502 })
   await assert.rejects(getSubscription(randomUUID(), signal), { status: 502 })
 })
+
+test('customer links cannot navigate outside the approved Stripe hosts', async () => {
+  const { stripeLink } = await import('../src/features/billing/client.ts')
+  assert.equal(stripeLink({ url: 'https://checkout.stripe.com/c/pay/test' }), true)
+  assert.equal(stripeLink({ url: 'https://billing.stripe.com/p/login/test_example' }, true), true)
+  for (const url of ['http://checkout.stripe.com/', 'https://checkout.stripe.com.example.org',
+    'https://checkout.stripe.com@invalid.example', 'javascript:void(0)', 'https://billing.stripe.com/']) {
+    assert.equal(stripeLink({ url }), false)
+    assert.equal(stripeLink({ url }, true), false)
+  }
+})

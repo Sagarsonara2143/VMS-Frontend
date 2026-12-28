@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Icon } from '@/shared/components/Icon'
 import { useTenant } from './context'
 import { listCompanies } from './directory'
 import { ApiError } from '@/shared/services/api/client'
 
 type Page = Awaited<ReturnType<typeof listCompanies>>
 
-export function CompanyPicker() {
+export function CompanyPicker({ review }: { review?: () => void }) {
   const { selected, choose, pending, error } = useTenant()
   const [page, setPage] = useState<Page | null>(null)
   const [query, setQuery] = useState({ page: 1 })
@@ -35,7 +36,12 @@ export function CompanyPicker() {
 
   return <div className="company-picker">
     {!page && !failure && <p role="status">Loading companies…</p>}
-    {page && page.results.length === 0 && <p>No active company memberships.</p>}
+    {page && page.results.length === 0 && <div className="membership-empty">
+      <Icon name="building" />
+      <h2>No active memberships</h2>
+      <p>Companies appear here when your account is a member of an active workspace.</p>
+      {review && <button className="primary" onClick={review}>Review applications <Icon name="arrow" /></button>}
+    </div>}
     {page && page.results.length > 0 && <>
       <label className="field">Company
         <select value={selected?.id ?? ''} onChange={event => choose(event.target.value)}>

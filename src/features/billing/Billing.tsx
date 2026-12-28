@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
-import { createPlan, getSubscription, listPlans, startTrial, type Plan } from './client'
+import { createPlan, getSubscription, issueCheckout, listPlans, startTrial, type Plan } from './client'
 
 function errorText(error: unknown) {
   if (error instanceof ApiError && error.status === 403) return 'Billing access denied.'
@@ -32,7 +32,7 @@ function useBillingAction() {
   return { busy, error, run }
 }
 
-function Catalog({ choose }: { choose?: (plan: Plan) => void }) {
+function Catalog({ choose, checkout }: { choose?: (plan: Plan) => void; checkout?: (plan: Plan) => void }) {
   const [page, setPage] = useState(1)
   const [data, setData] = useState<Awaited<ReturnType<typeof listPlans>>>()
   const [error, setError] = useState('')
@@ -63,6 +63,9 @@ function Catalog({ choose }: { choose?: (plan: Plan) => void }) {
           ? <button type="button" className="text-action" onClick={() => choose(plan)}>Select {plan.trial_days}-day trial</button>
           : <span>{plan.trial_days}-day trial</span>
           : <span>No trial</span>}
+        {checkout && Number(plan.price) > 0 && <button className="primary" type="button" onClick={() => checkout(plan)}>
+          Set up Stripe Checkout
+        </button>}
       </div>)}
     </div>
     {page > 1 && <button className="text-action" onClick={() => navigate(page - 1)}>Previous plans</button>}
@@ -88,7 +91,7 @@ export function PlansPanel() {
     })
   }
   return <section className="billing-panel">
-    <p>Use a new code for each change in pricing. Creating a plan does not charge a customer.</p>
+
     <details>
       <summary>Create a plan</summary>
       <form onSubmit={submit}>
@@ -121,6 +124,9 @@ export function SubscriptionPanel({ id, pending, refresh }: {
 }) {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof getSubscription>>>()
   const [failure, setFailure] = useState('')
+  const [paid, setPaid] = useState<Plan>()
+  const [url, setUrl] = useState('')
+  const [copied, setCopied] = useState('')
   const [selected, setSelected] = useState<Plan>()
   const { busy, error, run } = useBillingAction()
   useEffect(() => {
@@ -135,15 +141,34 @@ export function SubscriptionPanel({ id, pending, refresh }: {
   if (!info) return <p role="status">Checking subscription…</p>
   return <section className="billing-panel">
     <strong>Subscription · {info.status} {info.plan_code}</strong>
+    {info.stripe_enabled && <p>Stripe test mode · Payments can take up to a minute to appear. Refresh after checkout.</p>}
     {info.starts_at && info.ends_at && <p>{new Date(info.starts_at).toLocaleString()} – {new Date(info.ends_at).toLocaleString()}</p>}
-    {pending && info.status === 'pending' && (selected ? <>
+    {info.status === 'active' && <p>Paid access is confirmed. Customers can manage their subscription through Stripe.</p>}
+    {url ? <div className="checkout-links">
+      <p>Share this private Checkout link only with the authorized payer. Payment confirmation is separate.</p>
+      <a className="primary" href={url} target="_blank" rel="noreferrer">Open Stripe Checkout ↗</a>
+      <button className="text-action" onClick={() => void navigator.clipboard.writeText(url).then(
+        () => setCopied('Link copied'), () => setCopied('Copy the link from the Open Stripe Checkout button.')
+      )}>Copy link</button>
+      <span role="status">{copied}</span>
+      <button className="text-action" onClick={refresh}>Refresh payment status</button>
+    </div> : paid ? <>
+      <p>Generate a recurring Checkout link for {paid.name} at {paid.currency} {paid.price} ({paid.cycle})? Billing starts at checkout, including during a trial.</p>
+      <button className="primary" disabled={busy} onClick={() => void run(async signal => {
+        const response = await issueCheckout(id, paid.id, signal)
+        if (!signal.aborted) setUrl(response.url)
+      })}>Generate payment link</button>
+      <button className="text-action" disabled={busy} onClick={() => setPaid(undefined)}>Cancel</button>
+    </> : selected ? <>
       <p>Start the {selected.name} trial for {selected.trial_days} days now? Each application gets one trial. Approval is separate. No automatic charge.</p>
       <button disabled={busy} className="primary" onClick={() => void run(async signal => {
         await startTrial(id, selected.id, signal)
         if (!signal.aborted) refresh()
       })}>Start free trial</button>
       <button disabled={busy} className="text-action" onClick={() => setSelected(undefined)}>Cancel</button>
-    </> : <Catalog choose={setSelected} />)}
+    </> : ((pending && info.status === 'pending') || (info.stripe_enabled === true && ['trial', 'expired', 'revoked'].includes(info.status))) &&
+      <Catalog choose={pending && info.status === 'pending' ? setSelected : undefined}
+        checkout={info.stripe_enabled === true ? setPaid : undefined} />}
     {error && <p role="alert">{error}</p>}
   </section>
 }

@@ -3,7 +3,7 @@ import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
 export type Decision = 'activate' | 'suspend' | 'reactivate'
 type Application = {
   id: string; code: string; name: string; status: 'pending' | 'active' | 'suspended' | 'closed'
-  plan_valid?: boolean
+  created_at?: string; plan_valid?: boolean
 }
 export const statuses = ['pending', 'active', 'suspended', 'closed'] as const
 export type StatusFilter = typeof statuses[number] | ''

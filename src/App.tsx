@@ -10,7 +10,7 @@ type State = 'checking' | 'connected' | 'unavailable' | 'starting'
 
 const messages: Record<State, [string, string]> = {
   checking: ['Checking connection…', 'Waiting for the visitor management service.'],
-  connected: ['System online', 'The service and database are responding.'],
+  connected: ['API connected', 'The service and database are responding.'],
   starting: ['Service unavailable', 'The service is responding but is not ready. Try again shortly.'],
   unavailable: ['Connection failed', 'Check that the backend is running, then try again.'],
 }

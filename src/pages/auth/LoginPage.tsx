@@ -1,3 +1,4 @@
+import { CheckoutReturn, CustomerPortal } from '@/features/billing/CustomerPortal'
 import { PlansPanel } from '@/features/billing/Billing'
 import { CompanyApplications } from '@/features/tenants/CompanyApplications'
 import { RolePanel } from '@/features/roles/RolePanel'
@@ -27,6 +28,9 @@ export function LoginPage() {
     const screen = register ? 'Register your company' : recovery ? 'Account recovery' : 'Sign in'
     document.title = 'VMS · ' + screen
   }, [register, recovery])
+  if (location.hash === '#billing/return' || location.hash === '#billing/cancel') {
+    return <CheckoutReturn canceled={location.hash === '#billing/cancel'} />
+  }
   if (register) return <RegistrationPage back={() => { location.hash = '' }} />
   return recovery ? <RecoveryPage back={() => setRecovery(false)} />
     : <SignIn openRegistration={() => { location.hash = 'register' }} openRecovery={() => setRecovery(true)} />
@@ -173,22 +177,32 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
 
   const billing = identity?.can_manage_billing === true
   if (email && provider) return <section className="platform">
-    <header className="platform-bar">
-      <div className="wordmark"><img src="/vms.svg" width="36" height="36" alt="" />VMS<span>Platform administration</span></div>
-      <span>{email}</span>
-      {billing && <button className="text-action" onClick={() => { setOnboarding(false); setPlans(!plans) }}>
-        {plans ? 'Company applications' : 'Plans and pricing'}
-      </button>}
-      <button className="text-action" onClick={() => { setPlans(false); setOnboarding(!onboarding) }}>
-        {onboarding ? 'Platform dashboard' : 'My companies'}
-      </button>
-      <button className="text-action" disabled={busy} onClick={logout}>Sign out</button>
-    </header>
+    <aside className="platform-bar">
+      <div className="wordmark"><img src="/vms.svg" width="36" height="36" alt="" />VMS</div>
+      <nav aria-label="Platform">
+        <small>Workspace</small>
+        <button aria-current={!plans && !onboarding ? 'page' : undefined}
+          onClick={() => { setPlans(false); setOnboarding(false) }}><Icon name="grid" />Applications</button>
+        {billing && <button aria-current={plans ? 'page' : undefined}
+          onClick={() => { setOnboarding(false); setPlans(true) }}><Icon name="card" />Plans and pricing</button>}
+        <button aria-current={onboarding ? 'page' : undefined}
+          onClick={() => { setPlans(false); setOnboarding(true) }}><Icon name="building" />My companies</button>
+      </nav>
+      <footer>
+        <div className="account"><b>{email.slice(0, 1).toUpperCase()}</b><div>Platform admin<small>{email}</small></div></div>
+        <button disabled={busy} onClick={logout}><Icon name="exit" />Sign out</button>
+      </footer>
+    </aside>
+    <div className="workspace">
+    <header>Platform administration <span>/</span> <strong>{plans ? 'Billing' : onboarding ? 'Memberships' : 'Applications'}</strong></header>
     <h1>{plans ? 'Plans and pricing' : onboarding ? 'My companies' : 'Company applications'}</h1>
+    <p>{plans ? 'Configure subscription terms, trials and usage limits.' : onboarding
+      ? 'Choose a company to manage its workspace.' : 'Review registrations, confirm billing and manage company access.'}</p>
     {plans ? <PlansPanel /> : onboarding ? <TenantProvider key={email}>
-      <CompanyPicker />
+      <CompanyPicker review={() => setOnboarding(false)} />
       <SelectedRoles />
     </TenantProvider> : <CompanyApplications key={email} email={email} platform billing={billing} />}
+    </div>
   </section>
 
   if (email || logoutFailed) return <section>
@@ -202,6 +216,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       <CompanyPicker />
       <SelectedRoles />
     </TenantProvider>}
+    {email && <p><CustomerPortal /></p>}
     {logoutFailed && <p role="alert">{message}</p>}
     <button className="primary" disabled={busy} onClick={logout}>Sign out</button>
   </section>
