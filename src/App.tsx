@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '@/shared/services/api/client'
 import { checkHealth } from '@/shared/services/api/health'
+import { Icon } from '@/shared/components/Icon'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import './App.css'
@@ -9,7 +10,7 @@ type State = 'checking' | 'connected' | 'unavailable' | 'starting'
 
 const messages: Record<State, [string, string]> = {
   checking: ['Checking connection…', 'Waiting for the visitor management service.'],
-  connected: ['Database connected', 'The service and database are responding.'],
+  connected: ['System online', 'The service and database are responding.'],
   starting: ['Service unavailable', 'The service is responding but is not ready. Try again shortly.'],
   unavailable: ['Connection failed', 'Check that the backend is running, then try again.'],
 }
@@ -50,8 +51,9 @@ function App() {
           {state !== 'connected' && <p>{messages[state][1]}</p>}
           {reference && <small>Request ID {reference}</small>}
         </div>
-        <button type="button" onClick={retry} disabled={state === 'checking'}>
-          {state === 'connected' ? 'Check again' : state === 'checking' ? 'Checking…' : 'Retry'}
+        <button type="button" onClick={retry} disabled={state === 'checking'}
+          aria-label="Check connection again" title="Check connection again">
+          <Icon name="refresh" />
         </button>
       </section>
     </AuthLayout>

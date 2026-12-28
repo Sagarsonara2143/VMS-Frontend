@@ -7,3 +7,12 @@ export const fields = [
   ['contact_phone', 'Contact phone', 32], ['timezone', 'Company time zone', 64],
   ['admin_email', 'Initial administrator email', 254],
 ] as const
+
+export const companySteps = [
+  { label: 'Company', title: 'Register your company', hint: 'Start with your company’s name and industry.',
+    names: ['name', 'legal_name', 'code', 'industry'] },
+  { label: 'Location', title: 'Company location', hint: 'Confirm your address and local date and time settings.',
+    names: ['address', 'city', 'state', 'postcode', 'country', 'timezone', 'date_format'] },
+  { label: 'Contact', title: 'Contact details', hint: 'We’ll send a verification code to the initial administrator.',
+    names: ['contact_name', 'contact_email', 'contact_phone', 'admin_email'] },
+] as const

@@ -1,14 +1,11 @@
 import { apiConfig } from '../../../config/env.config.ts'
 
-export class ApiError extends Error {
-  readonly status: number
-  readonly requestId: string | null
+import { ApiError, isRecord } from './errors.ts'
 
-  constructor(status: number, requestId: string | null = null) {
-    super('Request failed')
-    this.status = status
-    this.requestId = requestId
-  }
+export { ApiError, validationMessage } from './errors.ts'
+
+export function isEmptyData(value: unknown): value is Record<string, never> {
+  return isRecord(value) && Object.keys(value).length === 0
 }
 
 export async function requestJson<T>(
@@ -29,10 +26,11 @@ export async function requestJson<T>(
       redirect: 'error',
     })
     const id = response.headers.get('X-Request-ID')
-    if (!response.ok) throw new ApiError(response.status, id)
-    const body: unknown = response.status === 204 ? null : await response.json()
-    if (!validate(body)) throw new ApiError(502, id)
-    return body
+    const body: unknown = await response.json().catch(() => undefined)
+    if (!response.ok) throw new ApiError(response.status, id, body)
+    if (!isRecord(body) || body.success !== true || typeof body.message !== 'string' ||
+        !validate(body.data)) throw new ApiError(502, id)
+    return body.data
   } catch (error) {
     if (signal.aborted || error instanceof ApiError) throw error
     throw new ApiError(deadline.aborted ? 408 : 0)

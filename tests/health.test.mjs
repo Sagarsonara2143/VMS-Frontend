@@ -1,8 +1,9 @@
+import { success } from './responses.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { checkHealth } from '../src/shared/services/api/health.ts'
 
-const ok = () => Response.json({ status: 'ok' })
+const ok = () => success({ status: 'ok' })
 
 test('checks live then ready through the same origin', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', ok)
@@ -20,7 +21,7 @@ test('returns request reference on database outage and recovers on retry', async
 })
 
 test('rejects an unexpected payload without continuing', async (t) => {
-  const fetch = t.mock.method(globalThis, 'fetch', () => Response.json({}))
+  const fetch = t.mock.method(globalThis, 'fetch', () => success({}))
   await assert.rejects(checkHealth(new AbortController().signal), { status: 502 })
   assert.equal(fetch.mock.callCount(), 1)
 })

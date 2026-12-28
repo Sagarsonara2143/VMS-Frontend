@@ -1,3 +1,4 @@
+import { isEmptyData } from '../../shared/services/api/client.ts'
 import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
 
 export const capabilities = {
@@ -60,5 +61,5 @@ export function createRole(company: string, name: string, codes: Permission[], s
 
 export function assign(company: string, id: string, action: 'grant' | 'revoke', email: string, signal: AbortSignal) {
   return authenticatedPost(base(company) + 'roles/' + encodeURIComponent(id) + '/' + action + '/',
-    { email }, (value): value is null => value === null, signal)
+    { email }, isEmptyData, signal)
 }

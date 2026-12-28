@@ -1,3 +1,4 @@
+import { success } from './responses.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { profile, signIn, signOut } from '../src/features/auth/session.ts'
@@ -12,24 +13,24 @@ test('parallel restore, expiry, login and revocation use the browser contract', 
   const user = { email: 'person@example.org' }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const action = url.split('/').at(-2)
-    if (action === 'csrf') return Response.json({ csrf })
+    if (action === 'csrf') return success({ csrf })
     if (action === 'me') {
       assert.equal(options.headers.Authorization, 'Bearer ' + access)
       if (expired) return new Response(null, { status: 401 })
-      return Response.json(user)
+      return success(user)
     }
     assert.equal(options.headers['X-CSRFToken'], csrf)
     assert.equal(options.method, 'POST')
     if (action === 'logout') {
       valid = false
-      return new Response(null, { status: 204 })
+      return success({})
     }
     if (action === 'login') valid = true
     if (!valid) return new Response(null, { status: 401 })
     if (action === 'refresh') rotations++
     expired = false
     access = randomUUID()
-    return Response.json({ access })
+    return success({ access, refresh: randomUUID() })
   })
   assert.deepEqual(await Promise.all([profile(), profile()]), [user, user])
   assert.equal(rotations, 1)
@@ -48,16 +49,16 @@ test('challenge precedes session issuance and recovery uses CSRF', async t => {
   const challenge = randomUUID()
   const seen = []
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('/csrf/')) return Response.json({ csrf })
+    if (url.endsWith('/csrf/')) return success({ csrf })
     assert.equal(options.headers['X-CSRFToken'], csrf)
     seen.push(url)
-    if (url.endsWith('/login/')) return Response.json({ challenge }, { status: 202 })
+    if (url.endsWith('/login/')) return success({ challenge }, { status: 202 })
     if (url.endsWith('/verify/')) {
       assert.equal(JSON.parse(options.body).challenge, challenge)
-      return Response.json({ access: randomUUID(), recovery_codes: ['synthetic'] })
+      return success({ refresh: randomUUID(), access: randomUUID(), recovery_codes: ['synthetic'] })
     }
-    if (url.endsWith('/forgot-password/')) return Response.json({ accepted: true }, { status: 202 })
-    return new Response(null, { status: 204 })
+    if (url.endsWith('/forgot-password/')) return success({ accepted: true }, { status: 202 })
+    return success({})
   })
   const result = await signIn({ email: 'person@example.org', password: randomUUID() })
   assert.deepEqual(result, { challenge })

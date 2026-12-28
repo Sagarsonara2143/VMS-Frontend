@@ -1,3 +1,4 @@
+import { success } from './responses.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -8,13 +9,13 @@ test('only accepts the requested company and handles denied and aborted requests
   const access = randomUUID()
   let deny = false
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('csrf/')) return Response.json({ csrf: randomUUID() })
-    if (url.endsWith('refresh/')) return Response.json({ access })
+    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
+    if (url.endsWith('refresh/')) return success({ access, refresh: randomUUID() })
     assert.equal(options.headers.Authorization, 'Bearer ' + access)
     if (url.endsWith('tenants/?page=1')) {
-      return Response.json({ results: [company], count: 1, next: null, previous: null })
+      return success({ results: [company], count: 1, next: null, previous: null })
     }
-    return deny ? new Response(null, { status: 404 }) : Response.json(company)
+    return deny ? new Response(null, { status: 404 }) : success(company)
   })
   const { signal } = new AbortController()
   assert.deepEqual((await listCompanies(1, signal)).results, [company])
@@ -30,9 +31,9 @@ test('a refresh belonging to another account cannot load its company list', asyn
   let switched = false
   let reads = 0
   t.mock.method(globalThis, 'fetch', async url => {
-    if (url.endsWith('csrf/')) return Response.json({ csrf: randomUUID() })
-    if (url.endsWith('refresh/')) return Response.json({ access: randomUUID() })
-    if (url.endsWith('me/')) return Response.json({ email: switched ? 'b@example.org' : 'a@example.org' })
+    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
+    if (url.endsWith('refresh/')) return success({ refresh: randomUUID(), access: randomUUID() })
+    if (url.endsWith('me/')) return success({ email: switched ? 'b@example.org' : 'a@example.org' })
     reads++
     return new Response(null, { status: 401 })
   })

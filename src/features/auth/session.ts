@@ -1,10 +1,10 @@
-import { ApiError, browserPost, requestJson } from '../../shared/services/api/client.ts'
+import { ApiError, browserPost, isEmptyData, requestJson } from '../../shared/services/api/client.ts'
 
 type Profile = { email: string }
 type Login = { email: string; password: string; enroll?: boolean }
 export type Challenge = { challenge: string; setup_key?: string }
 export type ResetProof = { invitation?: boolean; uid: string; token: string }
-type Session = { access: string; recovery_codes?: string[] }
+type Session = { access: string; refresh: string; recovery_codes?: string[] }
 let access: string | undefined
 let account: string | undefined
 let generation = 0
@@ -24,52 +24,79 @@ async function write<T>(
   return browserPost('auth/' + action + '/', validate, body)
 }
 
+const expiryListeners = new Set<() => void>()
+
+export function onSessionExpired(listener: () => void) {
+  expiryListeners.add(listener)
+  return () => { expiryListeners.delete(listener) }
+}
+
+function expire(version: number) {
+  if (version !== generation) return
+  const signedIn = !!account
+  generation++
+  access = undefined
+  account = undefined
+  if (signedIn) expiryListeners.forEach(listener => listener())
+}
+
 function refresh() {
   if (!refreshing) {
     const version = generation
-    refreshing = write('refresh', hasText('access')).then(async (pair) => {
-      // Another tab may have replaced the same-origin refresh cookie.
+    refreshing = write('refresh', isSession).then(async (pair) => {
+      // A different tab may have replaced the cookie with another account's session.
       if (account && version === generation) {
         const owner = await requestJson('auth/me/', hasText('email'), new AbortController().signal,
           { headers: { Authorization: 'Bearer ' + pair.access } })
         if (owner.email !== account) throw new ApiError(401)
       }
       if (version === generation) access = pair.access
+    }).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 401) expire(version)
+      throw error
     }).finally(() => { refreshing = undefined })
   }
   return refreshing
 }
 
-export async function authenticatedGet<T>(
+async function authenticatedRequest<T>(
   path: string,
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
+  write?: { method: 'POST' | 'PATCH'; body: string },
 ): Promise<T> {
   signal.throwIfAborted()
   const version = generation
   if (!access) await refresh()
-  const read = async () => {
+  for (let attempt = 0; attempt < 2; attempt++) {
     if (!access || version !== generation) throw new ApiError(401)
     signal.throwIfAborted()
-    const user = await requestJson(path, validate, signal,
-      { headers: { Authorization: 'Bearer ' + access } })
-    if (version !== generation) throw new ApiError(401)
-    return user
-  }
-  const previous = access
-  try {
-    return await read()
-  } catch (error) {
-    signal.throwIfAborted()
-    if (!(error instanceof ApiError) || error.status !== 401 || version !== generation) throw error
-    if (previous === access) {
-      access = undefined
-      await refresh()
-    } else if (refreshing) {
-      await refreshing
+    const token = access
+    const headers = { Authorization: 'Bearer ' + token, ...(write && { 'Content-Type': 'application/json' }) }
+    try {
+      const result = await requestJson(path, validate, signal, { ...write, headers })
+      if (version !== generation) throw new ApiError(401)
+      return result
+    } catch (error) {
+      signal.throwIfAborted()
+      if (!(error instanceof ApiError) || error.status !== 401 || version !== generation) throw error
+      // Only retry a write rejected by Django authentication before dispatch.
+      if (write && error.code !== 'unauthorized') throw error
+      if (attempt) {
+        expire(version)
+        throw error
+      }
+      if (access === token) access = undefined
+      if (!access) await refresh()
     }
-    return read()
   }
+  throw new ApiError(401)
+}
+
+export function authenticatedGet<T>(
+  path: string, validate: (value: unknown) => value is T, signal: AbortSignal,
+) {
+  return authenticatedRequest(path, validate, signal)
 }
 
 export async function profile(): Promise<Profile> {
@@ -81,7 +108,7 @@ export async function profile(): Promise<Profile> {
 }
 
 function isSession(value: unknown): value is Session {
-  return hasText('access')(value) && (!('recovery_codes' in value) ||
+  return hasText('access')(value) && hasText('refresh')(value) && (!('recovery_codes' in value) ||
     (Array.isArray(value.recovery_codes) && value.recovery_codes.every(code => typeof code === 'string')))
 }
 
@@ -115,7 +142,7 @@ export async function forgotPassword(email: string) {
 }
 
 export async function resetPassword(proof: ResetProof, password: string) {
-  await write(proof.invitation ? 'accept-invitation' : 'reset-password', (value): value is null => value === null,
+  await write(proof.invitation ? 'accept-invitation' : 'reset-password', isEmptyData,
     { uid: proof.uid, token: proof.token, new_password: password })
   generation++
   account = undefined
@@ -126,7 +153,7 @@ export async function signOut() {
   generation++
   account = undefined
   access = undefined
-  await write('logout', (value): value is null => value === null)
+  await write('logout', isEmptyData)
 }
 
 export async function authenticatedPost<T>(
@@ -136,16 +163,5 @@ export async function authenticatedPost<T>(
   signal: AbortSignal,
   method: 'POST' | 'PATCH' = 'POST',
 ): Promise<T> {
-  // Bearer-only endpoints. Never replay a write after a timeout or a denial.
-  const version = generation
-  await profile()
-  signal.throwIfAborted()
-  if (!access || generation !== version) throw new ApiError(401)
-  const result = await requestJson(path, validate, signal, {
-    method,
-    headers: { Authorization: 'Bearer ' + access, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (generation !== version) throw new ApiError(401)
-  return result
+  return authenticatedRequest(path, validate, signal, { method, body: JSON.stringify(body) })
 }

@@ -4,7 +4,9 @@ import { useTenant } from '@/features/tenants/context'
 import { TenantProvider } from '@/features/tenants/TenantProvider'
 import { CompanyPicker } from '@/features/tenants/CompanyPicker'
 import { useEffect, useState, type FormEvent } from 'react'
-import { profile, signIn, signOut, verifyFactor, type Challenge } from '@/features/auth/session'
+import { onSessionExpired, profile, signIn, signOut, verifyFactor, type Challenge } from '@/features/auth/session'
+import { Icon } from '@/shared/components/Icon'
+import { useFormErrors } from '@/shared/components/forms/useFormErrors'
 import { TextField } from '@/shared/components/forms/TextField'
 import { ApiError } from '@/shared/services/api/client'
 
@@ -20,6 +22,10 @@ export function LoginPage() {
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
+  useEffect(() => {
+    const screen = register ? 'Register your company' : recovery ? 'Account recovery' : 'Sign in'
+    document.title = 'VMS · ' + screen
+  }, [register, recovery])
   if (register) return <RegistrationPage back={() => { location.hash = '' }} />
   return recovery ? <RecoveryPage back={() => setRecovery(false)} />
     : <SignIn openRegistration={() => { location.hash = 'register' }} openRecovery={() => setRecovery(true)} />
@@ -35,11 +41,20 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
   const [pending, setPending] = useState<Challenge | null>(null)
   const [codes, setCodes] = useState<string[]>([])
   const [email, setEmail] = useState('')
+  const validation = useFormErrors()
   const [busy, setBusy] = useState(true)
   const [message, setMessage] = useState('')
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [offline, setOffline] = useState(false)
+
+  useEffect(() => onSessionExpired(() => {
+    setEmail('')
+    setOnboarding(false)
+    setPending(null)
+    setCodes([])
+    setMessage('Your session has expired. Sign in again.')
+  }), [])
 
   useEffect(() => {
     let active = true
@@ -54,6 +69,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    validation.clear()
     if (busy) return
     const form = event.currentTarget
     const fields = new FormData(form)
@@ -76,7 +92,9 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       else setEmail(user.email)
     } catch (error) {
       const status = error instanceof ApiError ? error.status : 0
-      if (status === 429) setMessage('Too many attempts. Please wait before trying again.')
+      const invalid = validation.capture(error)
+      if (invalid.email || invalid.password || invalid.code) setMessage('Check the highlighted fields.')
+      else if (status === 429) setMessage('Too many attempts. Please wait before trying again.')
       else if (status === 503) setMessage('Authenticator unavailable. Contact your administrator.')
       else if (pending) setMessage('Verification failed. Check the code or restart sign-in.')
       else if (status === 401 || status === 400) setMessage('Check your email and password.')
@@ -118,7 +136,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       <code className="setup-key">{pending.setup_key}</code></p>}
     <form method="post" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <TextField id="code" name="code" label={pending.setup_key ? 'Six-digit code' : 'Authenticator or recovery code'}
+        <TextField error={validation.errors.code} id="code" name="code" label={pending.setup_key ? 'Six-digit code' : 'Authenticator or recovery code'}
           type="text" autoComplete="one-time-code" maxLength={32} required />
         <button className="primary" type="submit">Verify</button>
       </fieldset>
@@ -126,6 +144,7 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
     {message && <p role="alert">{message}</p>}
     <button className="text-action" disabled={busy} onClick={() => {
       setPending(null)
+      validation.clear()
       setMessage('')
     }}>Restart sign-in</button>
   </section>
@@ -156,24 +175,24 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
   </section>
 
   return (
-    <section aria-labelledby="login-title">
-      <h1 id="login-title">Sign in</h1>
-      <p>Use the email linked to your VMS account.</p>
+    <section className="sign-in" aria-labelledby="login-title">
+      <h1 id="login-title">Welcome back</h1>
+      <p>Sign in to your visitor management workspace.</p>
       <form method="post" onSubmit={submit}>
         <fieldset disabled={busy}>
-          <TextField id="email" name="email" type="email" label="Email address" maxLength={254}
-            autoComplete="username" required />
-          <TextField id="password" name="password" type="password" label="Password"
-            autoComplete="current-password" required />
-          <label><input type="checkbox" name="enroll" /> Set up an authenticator for the first time</label>
-          <button className="primary" type="submit">{busy ? 'Please wait…' : 'Sign in'}</button>
+          <TextField error={validation.errors.email} id="email" name="email" type="email" label="Email address" maxLength={254}
+            placeholder="you@company.com" autoComplete="username" required />
+          <TextField error={validation.errors.password} id="password" name="password" type="password" label="Password"
+            placeholder="Enter your password" autoComplete="current-password" required
+            labelAction={<button type="button" className="text-action" onClick={openRecovery}>Forgot password?</button>} />
+          <label className="enroll"><input type="checkbox" name="enroll" /> Set up my authenticator for the first time</label>
+          <button className="primary" type="submit">{busy ? 'Please wait…' : 'Sign in'} <Icon name="arrow" /></button>
         </fieldset>
       </form>
-      <div className="login-actions">
-        <button className="text-action" disabled={busy} onClick={openRecovery}>Forgot password?</button>
-        <button className="text-action" disabled={busy} onClick={openRegistration}>Register your company</button>
-      </div>
       {message && <p role="alert">{message}</p>}
+      <div className="login-actions">
+        New to VMS? <button className="text-action" disabled={busy} onClick={openRegistration}>Register your company</button>
+      </div>
     </section>
   )
 }

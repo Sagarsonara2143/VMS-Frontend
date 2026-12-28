@@ -1,3 +1,4 @@
+import { isEmptyData } from '../../shared/services/api/client.ts'
 import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
 
 export const labels = {
@@ -40,5 +41,5 @@ export function save(company: string, resource: Resource, id: string | undefined
 
 export function setAccess(company: string, id: string, email: string, grant: boolean, signal: AbortSignal) {
   return authenticatedPost(path(company, 'branches') + encodeURIComponent(id) + '/access/',
-    { email, grant }, (v): v is null => v === null, signal)
+    { email, grant }, isEmptyData, signal)
 }

@@ -1,3 +1,4 @@
+import { success } from './responses.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -16,9 +17,9 @@ test('activation and reactivation wait for billing, suspension remains available
 test('provider decision never sends plan evidence and never retries conflicts', async t => {
   let writes = 0
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('csrf/')) return Response.json({ csrf: randomUUID() })
-    if (url.endsWith('refresh/')) return Response.json({ access: randomUUID() })
-    if (url.endsWith('me/')) return Response.json({ email: 'person@example.org' })
+    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
+    if (url.endsWith('refresh/')) return success({ refresh: randomUUID(), access: randomUUID() })
+    if (url.endsWith('me/')) return success({ email: 'person@example.org' })
     writes++
     assert.deepEqual(JSON.parse(options.body), { reason: 'Reviewed' })
     return new Response(null, { status: 409 })
@@ -30,11 +31,11 @@ test('provider decision never sends plan evidence and never retries conflicts', 
 test('invitation proof uses its own CSRF protected endpoint', async t => {
   const csrf = randomUUID()
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('csrf/')) return Response.json({ csrf })
+    if (url.endsWith('csrf/')) return success({ csrf })
     assert.equal(url, '/api/v1/auth/accept-invitation/')
     assert.equal(options.headers['X-CSRFToken'], csrf)
     assert.equal('invitation' in JSON.parse(options.body), false)
-    return new Response(null, { status: 204 })
+    return success({})
   })
   await resetPassword({ invitation: true, uid: randomUUID(), token: randomUUID() }, randomUUID())
 })
@@ -46,11 +47,11 @@ test('public registration uses CSRF without a login or session refresh', async t
   const code = randomUUID().slice(-12)
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('csrf/')) return Response.json({ csrf })
+    if (url.endsWith('csrf/')) return success({ csrf })
     assert.equal(options.headers['X-CSRFToken'], csrf)
     assert.equal(options.headers.Authorization, undefined)
     calls.push([url, JSON.parse(options.body)])
-    return Response.json(calls.length === 1 ? { accepted: true } : { status: 'pending' })
+    return success(calls.length === 1 ? { accepted: true } : { status: 'pending' })
   })
   await sendRegistrationCode(application)
   await verifyRegistration(application, code)
@@ -62,7 +63,7 @@ test('public registration uses CSRF without a login or session refresh', async t
 
 test('public registration never treats an active response as pending', async t => {
   const { verifyRegistration } = await import('../src/features/tenants/registration.ts')
-  t.mock.method(globalThis, 'fetch', async url => Response.json(
+  t.mock.method(globalThis, 'fetch', async url => success(
     url.endsWith('csrf/') ? { csrf: randomUUID() } : { status: 'active' }
   ))
   await assert.rejects(verifyRegistration({}, randomUUID()), { status: 502 })
@@ -73,11 +74,17 @@ test('company time zone uses the server list, resolves aliases and leaves unknow
   const zones = ['Asia/Kolkata', 'America/New_York', 'UTC']
   t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(url, '/api/v1/tenants/time-zones/')
-    return Response.json({ timezones: zones })
+    return success({ timezones: zones })
   })
   assert.deepEqual(await loadTimeZones(new AbortController().signal), zones)
   assert.equal(matchTimeZone(zones, 'Asia/Calcutta'), 'Asia/Kolkata')
   assert.equal(matchTimeZone(zones, 'UTC'), 'UTC')
   assert.equal(matchTimeZone(zones, 'ABC'), '')
   assert.equal(timeZoneLabel('America/New_York'), 'New York (America)')
+})
+
+test('registration steps collect each required company field exactly once', async () => {
+  const { companySteps, fields } = await import('../src/features/tenants/applicationFields.ts')
+  const required = [...fields.map(([name]) => name), 'date_format']
+  assert.deepEqual(companySteps.flatMap(step => step.names).sort(), required.sort())
 })

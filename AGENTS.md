@@ -303,6 +303,8 @@ Avoid unclear abbreviations and generic names such as `data1`, `temp`, `misc` an
 
 ## 12. API Integration Standards
 
+Follow the [VMS response contract](../VMS-Backend/docs/contracts/responses.md). Validate the success, message and data envelope in the shared client. Feature validators receive only data. Use field errors for validation feedback. Never persist or log JWTs. Keep automatic rotation and the one-retry limit in the session client.
+
 Maintain a centralized API client.
 
 - Do not scatter fetch or Axios calls across UI components.

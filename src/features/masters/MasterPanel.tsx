@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
-import { ApiError } from '@/shared/services/api/client'
+import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { labels, list, save, setAccess, type Resource, type Row } from './api'
 
 type Props = { company: string; grants: string[] }
@@ -145,7 +145,9 @@ function Records({ company, grants, resource }: Props & { resource: Resource }) 
         setEditing(undefined)
         setRows(null)
         setNotice('Access denied. Reload the company.')
-      } else if (status === 409) setNotice('Check for duplicate codes or dependent records.')
+      } else if (status === 400) setNotice(validationMessage(error) || 'Check the submitted fields.')
+      else if (status === 429) setNotice('Too many requests. Try again later.')
+      else if (status === 409) setNotice('Check for duplicate codes or dependent records.')
       else if (status === 404) setNotice('Member or related record unavailable in this branch.')
       else setNotice('Could not confirm the change. Check the fields and try again.')
     } finally {

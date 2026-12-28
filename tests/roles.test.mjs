@@ -1,3 +1,4 @@
+import { success } from './responses.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -18,11 +19,11 @@ test('reject mismatched tenant and do not retry a denied role write', async t =>
   const access = randomUUID()
   let writes = 0
   t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (url.endsWith('csrf/')) return Response.json({ csrf: randomUUID() })
-    if (url.endsWith('refresh/')) return Response.json({ access })
+    if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
+    if (url.endsWith('refresh/')) return success({ access, refresh: randomUUID() })
     assert.equal(options.headers.Authorization, 'Bearer ' + access)
-    if (url.endsWith('me/')) return Response.json({ email: 'actor@example.org' })
-    if (url.endsWith('permissions/')) return Response.json({ tenant_id: randomUUID(), permissions: [] })
+    if (url.endsWith('me/')) return success({ email: 'actor@example.org' })
+    if (url.endsWith('permissions/')) return success({ tenant_id: randomUUID(), permissions: [] })
     assert.equal(options.method, 'POST')
     writes++
     return new Response(null, { status: 403 })

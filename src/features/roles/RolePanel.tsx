@@ -1,7 +1,7 @@
 import { MasterPanel } from '@/features/masters/MasterPanel'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
-import { ApiError } from '@/shared/services/api/client'
+import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { assign, can, canAssign, capabilities, createRole, loadPermissions, loadRoles, type Permission } from './access'
 
 export function RolePanel({ company }: { company: string }) {
@@ -79,7 +79,9 @@ export function RolePanel({ company }: { company: string }) {
         setGrants([])
         setPage(null)
         setNotice('Access denied. Reload your company.')
-      } else if (status === 409) setNotice('This role name is already in use.')
+      } else if (status === 400) setNotice(validationMessage(error) || 'Check the submitted fields.')
+      else if (status === 429) setNotice('Too many requests. Try again later.')
+      else if (status === 409) setNotice('This role name is already in use.')
       else if (status === 404) setNotice('Role or member unavailable.')
       else setNotice('Could not confirm the change. Check the details before retrying.')
     } finally {

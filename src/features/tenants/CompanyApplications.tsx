@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError } from '@/shared/services/api/client'
+import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { TextField } from '@/shared/components/forms/TextField'
 import { actionFor, apply, decide, listApplications, type Decision } from './applications'
 
@@ -59,10 +59,10 @@ export function CompanyApplications({ email }: { email: string }) {
         setPage(null)
         setFailed(true)
       }
-      setMessage(status === 409
+      setMessage(validationMessage(error) || (status === 409
         ? target ? 'Check the plan, administrator and current status.' : 'Company code is already reserved.'
         : status === 400 ? 'Check all fields, including the company code and time zone.'
-        : status === 429 ? 'Too many requests. Try again later.' : 'Change not confirmed. Refresh before retrying.')
+        : status === 429 ? 'Too many requests. Try again later.' : 'Change not confirmed. Refresh before retrying.'))
     } finally {
       if (!controller.signal.aborted) setBusy(false)
     }

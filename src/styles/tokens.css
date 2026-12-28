@@ -1,8 +1,20 @@
 :root {
-  --ink: #15332f;
-  --muted: #506462;
-  --accent: #12654e;
-  --line: #d3dfdc;
-  --focus: #245bbb;
-  --radius: .65rem;
+  --ink: #102e31;
+  --muted: #586b70;
+  --accent: #106654;
+  --hover: #084d42;
+  --mint: #bdf1ce;
+  --forest: #103f40;
+  --deep: #0b3036;
+  --surface: #fff;
+  --wash: #f3f8f5;
+  --line: #cedad7;
+  --focus: #126dbe;
+  --ring: #0a725118;
+  --shadow: #10453d12;
+  --alert: #922f21;
+  --alert-bg: #fff4ef;
+  --radius: .78rem;
+  --space: 1.25rem;
+  --heading: clamp(2rem, 3.25vw, 2.85rem);
 }

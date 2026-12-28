@@ -4,12 +4,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <main className="auth-layout">
       <aside className="brand" aria-label="Visitor management">
-        <div className="wordmark"><span aria-hidden="true">V</span> VMS</div>
-        <div>
-          <p className="eyebrow">Visitor management</p>
-          <p className="tagline">Welcome every<br />visitor with care.</p>
+        <div className="wordmark"><img src="/vms.svg" width="40" height="40" alt="" />VMS
+          <span>Visitor Management</span>
         </div>
-        <div className="entry" aria-hidden="true"><i /><i /><i /></div>
+        <p className="tagline">Every visit starts<br />with <em>a welcome.</em></p>
       </aside>
       <div className="auth-content">{children}</div>
     </main>
