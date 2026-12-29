@@ -90,7 +90,7 @@ function Editor({ company, resource, row, busy, submit }: {
   </fieldset></form>
 }
 
-function Records({ company, grants, resource }: Props & { resource: Resource }) {
+export function MasterPanel({ company, grants, resource }: Props & { resource: Resource }) {
   const [query, setQuery] = useState({ page: 1, search: '' })
   const [rows, setRows] = useState<Page | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>()
@@ -190,15 +190,4 @@ function Records({ company, grants, resource }: Props & { resource: Resource }) 
       {rows?.next && <button className="text-action" disabled={busy} onClick={() => load(query.page + 1)}>Next</button>}
     </>}
   </>
-}
-
-export function MasterPanel(props: Props) {
-  const [resource, setResource] = useState<Resource>('branches')
-  return <details className="masters">
-    <summary>Organization settings</summary>
-    <label className="field">Manage<select value={resource} onChange={event => setResource(event.target.value as Resource)}>
-      {Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-    </select></label>
-    <Records key={resource} resource={resource} {...props} />
-  </details>
 }

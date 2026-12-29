@@ -1,11 +1,9 @@
 import { ChoosePlan } from '@/features/billing/ChoosePlan'
-import { CheckoutReturn, CustomerPortal } from '@/features/billing/CustomerPortal'
+import { CheckoutReturn } from '@/features/billing/CustomerPortal'
 import { PlansPanel } from '@/features/billing/Billing'
 import { CompanyApplications } from '@/features/tenants/CompanyApplications'
-import { RolePanel } from '@/features/roles/RolePanel'
-import { useTenant } from '@/features/tenants/context'
+import { CompanyWorkspace } from '@/features/tenants/CompanyWorkspace'
 import { TenantProvider } from '@/features/tenants/TenantProvider'
-import { CompanyPicker } from '@/features/tenants/CompanyPicker'
 import { useEffect, useState, type FormEvent } from 'react'
 import { onSessionExpired, profile, signIn, signOut, verifyFactor, type Challenge } from '@/features/auth/session'
 import { Icon } from '@/shared/components/Icon'
@@ -49,14 +47,8 @@ export function LoginPage() {
     : <SignIn openRegistration={() => { location.hash = 'register' }} openRecovery={() => setRecovery(true)} />
 }
 
-function SelectedRoles() {
-  const { selected } = useTenant()
-  return selected ? <RolePanel key={selected.id} company={selected.id} /> : null
-}
-
 function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; openRegistration: () => void }) {
   const [plans, setPlans] = useState(false)
-  const [onboarding, setOnboarding] = useState(false)
   const [pending, setPending] = useState<Challenge | null>(null)
   const [codes, setCodes] = useState<string[]>([])
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof profile>> | null>(null)
@@ -78,7 +70,6 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
   useEffect(() => onSessionExpired(() => {
     setIdentity(null)
     setPlans(false)
-    setOnboarding(false)
     setPending(null)
     setCodes([])
     setMessage('Your session has expired. Sign in again.')
@@ -135,7 +126,6 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
   async function logout() {
     setBusy(true)
     setPlans(false)
-    setOnboarding(false)
     setIdentity(null)
     setLogoutFailed(true)
     try {
@@ -195,9 +185,9 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
       <nav aria-label="Platform">
         <small>Workspace</small>
         <button aria-current={!plans ? 'page' : undefined}
-          onClick={() => { setPlans(false); setOnboarding(false) }}><Icon name="grid" />Companies</button>
+          onClick={() => { setPlans(false) }}><Icon name="grid" />Companies</button>
         {billing && <button aria-current={plans ? 'page' : undefined}
-          onClick={() => { setOnboarding(false); setPlans(true) }}><Icon name="card" />Plans and pricing</button>}
+          onClick={() => { setPlans(true) }}><Icon name="card" />Plans and pricing</button>}
       </nav>
       <footer>
         <div className="account"><b>{email.slice(0, 1).toUpperCase()}</b><div>Platform admin<small>{email}</small></div></div>
@@ -213,19 +203,13 @@ function SignIn({ openRecovery, openRegistration }: { openRecovery: () => void; 
     </div>
   </section>
 
-  if (email || logoutFailed) return <section>
-    <h1>{email ? 'Signed in' : 'Sign out'}</h1>
-    {email && <p>{email}</p>}
-    {email && <button className="text-action" onClick={() => setOnboarding(!onboarding)}>
-      {onboarding ? 'Back to companies' : 'Company applications'}
-    </button>}
-    {email && onboarding && <CompanyApplications key={email} />}
-    {email && !onboarding && <TenantProvider key={email}>
-      <CompanyPicker />
-      <SelectedRoles />
-    </TenantProvider>}
-    {email && <p><CustomerPortal /></p>}
-    {logoutFailed && <p role="alert">{message}</p>}
+  if (email) return <TenantProvider key={email}>
+    <CompanyWorkspace email={email} logout={logout} />
+  </TenantProvider>
+
+  if (logoutFailed) return <section>
+    <h1>Sign out</h1>
+    <p role="alert">{message}</p>
     <button className="primary" disabled={busy} onClick={logout}>Sign out</button>
   </section>
 

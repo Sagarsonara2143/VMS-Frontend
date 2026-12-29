@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from '@/shared/components/Icon'
 import { useTenant } from './context'
-import { listCompanies } from './directory'
+import { listCompanies, soleCompany } from './directory'
 import { ApiError } from '@/shared/services/api/client'
 
 type Page = Awaited<ReturnType<typeof listCompanies>>
@@ -15,7 +15,12 @@ export function CompanyPicker({ review }: { review?: () => void }) {
   useEffect(() => {
     const controller = new AbortController()
     listCompanies(query.page, controller.signal).then(
-      result => { if (!controller.signal.aborted) setPage(result) },
+      result => {
+        if (controller.signal.aborted) return
+        setPage(result)
+        const only = soleCompany(result)
+        if (only) choose(only.id)
+      },
       (reason: unknown) => {
         if (!controller.signal.aborted) setFailure(reason instanceof ApiError && reason.status === 401
           ? 'Session expired. Sign out and sign in again.'
@@ -25,7 +30,7 @@ export function CompanyPicker({ review }: { review?: () => void }) {
       },
     )
     return () => controller.abort()
-  }, [query])
+  }, [query, choose])
 
   function load(number: number) {
     choose('')
@@ -42,7 +47,7 @@ export function CompanyPicker({ review }: { review?: () => void }) {
       <p>Companies appear here when your account is a member of an active workspace.</p>
       {review && <button className="primary" onClick={review}>Review applications <Icon name="arrow" /></button>}
     </div>}
-    {page && page.results.length > 0 && <>
+    {page && page.results.length > 0 && !soleCompany(page) && <>
       <label className="field">Company
         <select value={selected?.id ?? ''} onChange={event => choose(event.target.value)}>
           <option value="">Choose a company</option>

@@ -1,4 +1,3 @@
-import { MasterPanel } from '@/features/masters/MasterPanel'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
@@ -7,7 +6,7 @@ import { assign, can, canAssign, capabilities, createRole, loadPermissions, load
 export function RolePanel({ company }: { company: string }) {
   const [grants, setGrants] = useState<Permission[]>([])
   const [page, setPage] = useState<Awaited<ReturnType<typeof loadRoles>> | null>(null)
-  const [query, setQuery] = useState({ number: 0 })
+  const [query, setQuery] = useState({ number: 1 })
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const write = useRef<AbortController | null>(null)
@@ -18,12 +17,12 @@ export function RolePanel({ company }: { company: string }) {
     async function read() {
       const rights = await loadPermissions(company, signal)
       if (signal.aborted) return
-      const rows = query.number && can(rights, 'roles.view')
+      const rows = can(rights, 'roles.view')
         ? await loadRoles(company, query.number, signal) : null
       if (signal.aborted) return
       setGrants(rights)
       setPage(rows)
-      if (query.number && !rows) setNotice('Role access is no longer available.')
+      if (!rows) setNotice('Role access is no longer available.')
     }
     read().catch(() => {
       if (!signal.aborted) {
@@ -91,10 +90,6 @@ export function RolePanel({ company }: { company: string }) {
 
   const assignable = page?.results.filter(item => canAssign(grants, item)) ?? []
   return <section className="roles" aria-label="Company roles">
-    {(can(grants, 'organization.manage') || can(grants, 'organization.branch')) &&
-      <MasterPanel company={company} grants={grants} />}
-    {can(grants, 'roles.view') && <button className="text-action" disabled={busy}
-      onClick={() => navigate(query.number ? 0 : 1)}>{query.number ? 'Close roles' : 'Company roles'}</button>}
     {notice && <p role="status">{notice}</p>}
     {page && <>
       <h2>Roles</h2>
@@ -105,9 +100,7 @@ export function RolePanel({ company }: { company: string }) {
       </article>)}
       {page.previous && <button className="text-action" disabled={busy} onClick={() => navigate(query.number - 1)}>Previous</button>}
       {page.next && <button className="text-action" disabled={busy} onClick={() => navigate(query.number + 1)}>Next</button>}
-      {(can(grants, 'organization.manage') || can(grants, 'organization.branch')) &&
-      <MasterPanel company={company} grants={grants} />}
-    {can(grants, 'roles.create') && <form onSubmit={submit}>
+      {can(grants, 'roles.create') && <form onSubmit={submit}>
         <fieldset disabled={busy}>
           <legend>Create custom role</legend>
           <TextField id="role-name" name="name" label="Role name" maxLength={100} required />

@@ -1,4 +1,8 @@
 const paths = {
+  people: "M2 21v-2a6 6 0 0112 0v2 M8 3a4 4 0 100 8 4 4 0 000-8 M16 4a3 3 0 010 6 M16 14q6 0 6 7",
+  gate: "M3 21V4h18v17M8 21V9h8v12M1 21h22",
+  network: "M9 3h6v5H9z M12 8v4M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z",
+  badge: "M4 5h16v16H4z M9 3h6v4H9z M8 12h8M8 16h5",
   grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   building: 'M3 21h18M5 21V4l10-2v19M15 9h5v12M8 7h3M8 11h3M8 15h3',
   card: 'M2 5h20v14H2zM2 10h20M6 15h4',
