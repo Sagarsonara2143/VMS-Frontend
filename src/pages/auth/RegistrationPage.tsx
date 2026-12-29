@@ -1,8 +1,9 @@
+import { ResumePayment } from '@/features/tenants/ResumePayment'
 import { ChoosePlan } from '@/features/billing/ChoosePlan'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CompanyFields } from '@/features/tenants/CompanyFields'
 import { companySteps } from '@/features/tenants/applicationFields'
-import { sendRegistrationCode, timeLeft, verifyRegistration } from '@/features/tenants/registration'
+import { checkCompanyCode, sendRegistrationCode, timeLeft, verifyRegistration } from '@/features/tenants/registration'
 import { Icon } from '@/shared/components/Icon'
 import { useFormErrors } from '@/shared/components/forms/useFormErrors'
 import { TextField } from '@/shared/components/forms/TextField'
@@ -12,6 +13,10 @@ const labels = [...companySteps.map(step => step.label), 'Verify']
 const verifyStep = companySteps.length
 
 export function RegistrationPage({ back }: { back: () => void }) {
+  const focusCode = useRef(false)
+  const timer = useRef<number | undefined>(undefined)
+  const pending = useRef<{ code: string; check: ReturnType<typeof checkCompanyCode> } | null>(null)
+  const [taken, setTaken] = useState('')
   const [token, setToken] = useState('')
   const [step, setStep] = useState(0)
   const [application, setApplication] = useState<Record<string, string>>({})
@@ -31,6 +36,51 @@ export function RegistrationPage({ back }: { back: () => void }) {
     title.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [step])
+
+  useEffect(() => () => {
+    window.clearTimeout(timer.current)
+    pending.current = null
+  }, [])
+
+  useEffect(() => {
+    if (focusCode.current && step === 0 && !busy && !resending) {
+      focusCode.current = false
+      document.getElementById('code')?.focus()
+    }
+  }, [step, validation.errors.code, busy, resending])
+
+  function codeChanged(value: string) {
+    const code = value.trim()
+    window.clearTimeout(timer.current)
+    pending.current = null
+    setTaken('')
+    setError('')
+    validation.clear()
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(code)) return
+    timer.current = window.setTimeout(async () => {
+      const check = checkCompanyCode(code)
+      pending.current = { code, check }
+      try {
+        await check
+      } catch (cause) {
+        if (pending.current?.check === check && cause instanceof ApiError && cause.code === 'company_code_taken') {
+          setTaken(code)
+          validation.capture(cause)
+        }
+      } finally {
+        if (pending.current?.check === check) pending.current = null
+      }
+    }, 450)
+  }
+
+  function showDuplicate(cause: unknown, code: string) {
+    if (!(cause instanceof ApiError) || cause.code !== 'company_code_taken') return false
+    focusCode.current = true
+    validation.capture(cause)
+    setTaken(code)
+    setStep(0)
+    return true
+  }
 
   const expiry = timeLeft(expiresAt, now)
   const cooldown = timeLeft(resendAt, now)
@@ -60,6 +110,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
       await deliver(application)
       setNotice('A new code was sent. Use the latest email.')
     } catch (cause) {
+      if (showDuplicate(cause, application.code)) return
       if (cause instanceof ApiError && cause.status === 429) {
         const received = Date.now()
         setNow(received)
@@ -97,11 +148,19 @@ export function RegistrationPage({ back }: { back: () => void }) {
       } else {
         const fields = { ...application }
         data.forEach((value, key) => { fields[key] = String(value).trim() })
+        if (step === 0) {
+          window.clearTimeout(timer.current)
+          const current = pending.current
+          pending.current = null
+          await (current?.code === fields.code ? current.check : checkCompanyCode(fields.code))
+          setTaken('')
+        }
         if (lastDetails) await deliver(fields)
         setApplication(fields)
       }
       setStep(step + 1)
     } catch (cause) {
+      if (showDuplicate(cause, step === 0 ? String(data.get('code')).trim() : application.code)) return
       const status = cause instanceof ApiError ? cause.status : 0
       const invalid = validation.capture(cause)
       const invalidStep = companySteps.findIndex(group => group.names.some(name => invalid[name]))
@@ -115,7 +174,8 @@ export function RegistrationPage({ back }: { back: () => void }) {
       else if (status === 400) setError(verifying
         ? 'Invalid or expired code. Check your email or request a new code.'
         : 'Check your company code, email addresses and time zone.')
-      else if (status === 409) setError('This email or company code is already registered. Resume payment from your email or sign in.')
+      else if (status === 409) setError('This administrator email cannot be used for a new company. Sign in or resume a pending payment.')
+      else if (step === 0) setError('We couldn’t check the company code. Try again before continuing.')
       else if (status === 503 && !verifying) setError('Verification email unavailable. Please try again later.')
       else setError('Registration could not be confirmed. Please try again later.')
     } finally {
@@ -139,7 +199,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
       {companySteps.map(({ label, names }, index) =>
         <div key={label} hidden={step !== index}>
           <fieldset aria-label={label} disabled={busy || step !== index}>
-            <CompanyFields errors={validation.errors} names={names} />
+            <CompanyFields onCodeChange={codeChanged} errors={validation.errors} names={names} />
           </fieldset>
         </div>)}
       {verifying && <>
@@ -165,6 +225,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
         <Icon name="arrow" />
       </button>
     </form>
+    {step === 0 && taken && <ResumePayment code={taken} />}
     <button className="text-action previous" disabled={busy || resending} onClick={goBack}>
       <Icon name="back" />{verifying ? 'Edit contact details' : step ? 'Previous step' : 'Back to sign in'}
     </button>

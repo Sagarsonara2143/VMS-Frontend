@@ -4,16 +4,18 @@ import { TextField } from '@/shared/components/forms/TextField'
 import { CompanyTimeZone } from './CompanyTimeZone'
 import { fields } from './applicationFields'
 
-export const CompanyFields = memo(function CompanyFields({ email, locked = false, names, errors = {} }: {
+export const CompanyFields = memo(function CompanyFields({ email, locked = false, names, onCodeChange, errors = {} }: {
   email?: string
   locked?: boolean
   names?: readonly string[]
+  onCodeChange?: (code: string) => void
   errors?: Record<string, string>
 }) {
   return <>
     {fields.filter(([name]) => !names || names.includes(name)).map(([name, label, length]) => name === 'timezone'
       ? <CompanyTimeZone error={errors[name]} key={name} />
       : <TextField key={name} id={name} name={name}
+      onChange={name === 'code' ? event => onCodeChange?.(event.target.value) : undefined}
       error={errors[name]} label={label} placeholder={name === 'code' ? 'e.g. NORTH-01' : undefined}
       title={name === 'code' ? 'Use letters, digits, underscores or hyphens.' : undefined}
       maxLength={length} required

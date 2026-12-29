@@ -127,3 +127,31 @@ test('provider filters use server totals and reject malformed counts', async t =
   totals.pending = -1
   await assert.rejects(load(), { status: 502 })
 })
+
+test('company code conflict is inline and sends no contact information', async t => {
+  const { checkCompanyCode } = await import('../src/features/tenants/registration.ts')
+  const csrf = randomUUID()
+  const message = 'This company code is already in use. Choose a different code.'
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.endsWith('csrf/')) return success({ csrf })
+    assert.equal(options.headers['X-CSRFToken'], csrf)
+    assert.equal(url, '/api/v1/tenants/registration/check-code/')
+    assert.deepEqual(JSON.parse(options.body), { code: 'EXAMPLE' })
+    return Response.json({ success: false, message, data: {
+      code: 'company_code_taken', errors: { code: [message] },
+    } }, { status: 409 })
+  })
+  await assert.rejects(checkCompanyCode(' EXAMPLE '), {
+    status: 409, code: 'company_code_taken', errors: { code: [message] },
+  })
+})
+
+test('only a positive availability response allows continuing', async t => {
+  const { checkCompanyCode } = await import('../src/features/tenants/registration.ts')
+  let available = false
+  t.mock.method(globalThis, 'fetch', async url =>
+    success(url.endsWith('csrf/') ? { csrf: randomUUID() } : { available }))
+  await assert.rejects(checkCompanyCode('EXAMPLE'), { status: 502 })
+  available = true
+  assert.deepEqual(await checkCompanyCode('EXAMPLE'), { available: true })
+})
