@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import tailwindcss from '@tailwindcss/vite'
 
 const backend = process.env.VMS_DEV_BACKEND ?? 'http://127.0.0.1:8000'
 if (!/^http:\/\/(localhost|127\.0\.0\.1):[0-9]{1,5}$/.test(backend)) {
@@ -19,5 +20,5 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
-  plugins: [react()],
+plugins: [react(), tailwindcss()],
 })
