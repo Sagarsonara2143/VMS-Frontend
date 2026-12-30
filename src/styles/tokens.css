@@ -1,4 +1,5 @@
 :root {
+  /* VMS brand palette tokens */
   --ink: #102e31;
   --muted: #586b70;
   --accent: #106654;
@@ -17,4 +18,74 @@
   --radius: .78rem;
   --space: 1.25rem;
   --heading: clamp(2rem, 3.25vw, 2.85rem);
+
+  /* Semantic design tokens for Tailwind CSS v4 & shadcn/ui (VMS green/forest palette) */
+  --vms-background: var(--surface);
+  --vms-foreground: var(--ink);
+  --vms-card: var(--surface);
+  --vms-card-foreground: var(--ink);
+  --vms-popover: var(--surface);
+  --vms-popover-foreground: var(--ink);
+  --vms-primary: var(--accent);
+  --vms-primary-foreground: #ffffff;
+  --vms-secondary: var(--wash);
+  --vms-secondary-foreground: var(--ink);
+  --vms-muted: var(--wash);
+  --vms-muted-foreground: var(--muted);
+  --vms-accent: #e6f4ee;
+  --vms-accent-foreground: var(--deep);
+  --vms-destructive: var(--alert);
+  --vms-destructive-foreground: #ffffff;
+  --vms-success: #087555;
+  --vms-success-bg: #dcf7eb;
+  --vms-warning: #92570a;
+  --vms-warning-bg: #fff3d7;
+  --vms-info: #3069b0;
+  --vms-info-bg: #e4f1fe;
+  --vms-border: var(--line);
+  --vms-input: var(--line);
+  --vms-ring: var(--focus);
+  --vms-chart-1: #106654;
+  --vms-chart-2: #2f8572;
+  --vms-chart-3: #5ba896;
+  --vms-chart-4: #bdf1ce;
+  --vms-chart-5: #0b3036;
+  --vms-sidebar: var(--deep);
+  --vms-sidebar-foreground: #ffffff;
+  --vms-sidebar-primary: var(--mint);
+  --vms-sidebar-primary-foreground: #0c4039;
+  --vms-sidebar-accent: #19554b;
+  --vms-sidebar-accent-foreground: #ffffff;
+  --vms-sidebar-border: rgb(255 255 255 / 15%);
+  --vms-sidebar-ring: var(--mint);
+}
+
+.dark {
+  --vms-background: #081e21;
+  --vms-foreground: #eaf4f1;
+  --vms-card: #0c292c;
+  --vms-card-foreground: #eaf4f1;
+  --vms-popover: #0c292c;
+  --vms-popover-foreground: #eaf4f1;
+  --vms-primary: #bdf1ce;
+  --vms-primary-foreground: #0b3036;
+  --vms-secondary: #12383c;
+  --vms-secondary-foreground: #eaf4f1;
+  --vms-muted: #12383c;
+  --vms-muted-foreground: #9ec1ba;
+  --vms-accent: #16484d;
+  --vms-accent-foreground: #eaf4f1;
+  --vms-destructive: #e06c5b;
+  --vms-destructive-foreground: #1a0705;
+  --vms-border: rgb(255 255 255 / 12%);
+  --vms-input: rgb(255 255 255 / 16%);
+  --vms-ring: #5ba896;
+  --vms-sidebar: #06181b;
+  --vms-sidebar-foreground: #eaf4f1;
+  --vms-sidebar-primary: #bdf1ce;
+  --vms-sidebar-primary-foreground: #0b3036;
+  --vms-sidebar-accent: #12383c;
+  --vms-sidebar-accent-foreground: #eaf4f1;
+  --vms-sidebar-border: rgb(255 255 255 / 10%);
+  --vms-sidebar-ring: #5ba896;
 }

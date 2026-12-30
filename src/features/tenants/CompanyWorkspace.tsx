@@ -12,7 +12,6 @@ import { loadDashboard, sections, type Dashboard } from './dashboard'
 import type { Company } from './directory'
 import './workspace.css'
 
-type Account = { email: string; logout: () => void }
 const titles = { overview: 'Overview', ...labels, roles: 'Roles and access', applications: 'Company applications' }
 type Screen = keyof typeof titles
 const icons = {
@@ -20,21 +19,12 @@ const icons = {
   departments: 'network', designations: 'badge', roles: 'lock', applications: 'archive',
 } as const
 
-export function CompanyWorkspace(props: Account) {
+export function CompanyWorkspace() {
   const { selected } = useTenant()
-  const [applications, setApplications] = useState(false)
-  if (selected) return <Workspace {...props} key={selected.id} company={selected} />
-  return <section>
-    <h1>{applications ? 'Applications' : 'Company access'}</h1>
-    {applications ? <CompanyApplications /> : <CompanyPicker />}
-    <button className="text-action" onClick={() => setApplications(!applications)}>
-      {applications ? 'Back to companies' : 'Company applications'}
-    </button>
-    <p><button className="primary" onClick={props.logout}>Sign out</button></p>
-  </section>
+  return selected ? <Workspace key={selected.id} company={selected} /> : <CompanyPicker />
 }
 
-function Workspace({ email, logout, company }: Account & { company: Company }) {
+function Workspace({ company }: { company: Company }) {
   const { choose } = useTenant()
   const [screen, setScreen] = useState<Screen>('overview')
   const [grants, setGrants] = useState<Permission[]>([])
@@ -79,12 +69,9 @@ function Workspace({ email, logout, company }: Account & { company: Company }) {
   if (data) screens.push(...sections)
   if (grants.includes('roles.view')) screens.push('roles')
   screens.push('applications')
-  const role = data?.is_company_admin ? 'Company administrator' : 'Company member'
-  return <section className="platform tenant-home">
-    <aside className="platform-bar">
-      <div className="wordmark"><img src="/vms.svg" width="36" height="36" alt="" />VMS</div>
-      <nav aria-label="Company navigation">
-        <small>Workspace</small>
+  return <section className="tenant-home">
+    <div className="platform-bar">
+      <nav className="flex flex-wrap" aria-label="Company navigation">
         {screens.map(nav)}
         <select aria-label="Workspace section" value={screen} onChange={event => {
           const target = screens.find(item => item === event.target.value)
@@ -94,20 +81,14 @@ function Workspace({ email, logout, company }: Account & { company: Company }) {
           {screens.map(key => <option key={key} value={key}>{titles[key]}</option>)}
         </select>
       </nav>
-      <footer>
-        <div className="account"><b>{email[0].toUpperCase()}</b><div>{role}<small>{email}</small></div></div>
-        <button onClick={() => choose('')}><Icon name="refresh" />Reload companies</button>
-        <button onClick={logout}><Icon name="exit" />Sign out</button>
-      </footer>
-    </aside>
+    </div>
+    <button className="mb-4 text-primary underline" onClick={() => choose('')}>Reload companies</button>
     <div className="workspace">
-      <header>Company workspace <span>/</span> <strong>{titles[screen]}</strong></header>
       <div className="tenant-title">
         <div><small>{screen !== 'overview' && company.name + ' · '}{company.code}</small><h1>{screen === 'overview' ? company.name : titles[screen]}</h1></div>
         {screen === 'overview' && <button className="text-action" onClick={refresh} disabled={status === 'loading'}>
           <Icon name="refresh" /> Refresh</button>}
       </div>
-      <p className="mobile-profile">{role} · {email} <button className="text-action" onClick={() => choose("")}>Reload companies</button></p>
       {screen === 'applications' ? <CompanyApplications /> : status === 'loading'
         ? <p role="status">Loading your workspace…</p> : status === 'error'
           ? <p role="alert">Unable to load this workspace. Refresh to check access again.</p>
@@ -167,4 +148,3 @@ function Overview({ data, manage, open }: {
     </div>
   </>
 }
-
