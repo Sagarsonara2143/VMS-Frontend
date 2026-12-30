@@ -1,22 +1,23 @@
 import { authenticatedGet, authenticatedPost } from '../auth/session.ts'
+import {
+  APPLICATION_STATUS_VALUES,
+  type Application,
+  type ApplicationPage,
+  type ApplicationTotals,
+  type Decision,
+  type StatusFilter,
+} from './types/application.types.ts'
 
-export type Decision = 'suspend' | 'reactivate'
-type Application = {
-  id: string; code: string; name: string; status: 'pending' | 'active' | 'suspended' | 'closed'
-  created_at?: string; plan_valid?: boolean
-}
-export const statuses = ['pending', 'active', 'suspended', 'closed'] as const
-export type StatusFilter = typeof statuses[number] | ''
-type Totals = Record<typeof statuses[number], number>
+export const statuses = APPLICATION_STATUS_VALUES
+export type { Application, ApplicationPage, ApplicationTotals, Decision, StatusFilter }
 
-function validTotals(value: unknown): value is Totals {
+function validTotals(value: unknown): value is ApplicationTotals {
   return !!value && typeof value === 'object' && statuses.every(key => {
     const count = Reflect.get(value, key)
     return Number.isSafeInteger(count) && count >= 0
   })
 }
 
-type Page = { can_manage: boolean; totals?: Totals; results: Application[]; next: string | null; previous: string | null }
 const base = 'tenants/applications/'
 
 export function actionFor(row: Application): Decision | null {
@@ -38,7 +39,7 @@ export function listApplications(page: number, search: string, signal: AbortSign
   const params = new URLSearchParams({ page: String(page), search })
   if (status) params.set('status', status)
   return authenticatedGet(base + '?' + params,
-    (value): value is Page => !!value && typeof value === 'object' &&
+    (value): value is ApplicationPage => !!value && typeof value === 'object' &&
       'can_manage' in value && typeof value.can_manage === 'boolean' &&
       (!value.can_manage || ('totals' in value && validTotals(value.totals))) &&
       'results' in value && Array.isArray(value.results) && value.results.every(application) &&

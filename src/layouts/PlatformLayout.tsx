@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { CreditCard, LayoutGrid, LogOut } from 'lucide-react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { ConnectionStatus } from '@/shared/components/feedback/ConnectionStatus'
 import { cn } from '@/shared/utils/cn'
@@ -11,6 +11,7 @@ export function PlatformLayout() {
   const navigate = useNavigate()
   const email = identity?.email ?? ''
   const isPlans = location.pathname.startsWith('/platform/plans')
+  const isCompanyDetails = /^\/platform\/companies\/[^/]+/.test(location.pathname)
 
   useEffect(() => {
     document.title = 'VMS · Platform administration'
@@ -98,9 +99,19 @@ export function PlatformLayout() {
         <header className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#dfe5e8] py-4 text-sm text-muted-foreground lg:mb-9 lg:h-[4.5rem] lg:py-0">
           <div className="hidden items-center gap-2 lg:flex">
             Platform administration <span className="text-[#94a3af]">/</span>{' '}
-            <strong className="font-medium text-foreground">
-              {isPlans ? 'Billing' : 'Companies'}
-            </strong>
+            {isCompanyDetails ? (
+              <>
+                <Link to="/platform/companies" className="text-muted-foreground no-underline hover:text-foreground">
+                  Companies
+                </Link>
+                <span className="text-[#94a3af]">/</span>
+                <strong className="font-medium text-foreground">Details</strong>
+              </>
+            ) : (
+              <strong className="font-medium text-foreground">
+                {isPlans ? 'Billing' : 'Companies'}
+              </strong>
+            )}
           </div>
           <ConnectionStatus className="ml-auto" />
         </header>

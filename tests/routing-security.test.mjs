@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { clearPaymentToken, getPaymentToken, readSubscribeHash } from '../src/app/routes/paymentLink.ts'
+import {
+  formatSubmittedDate,
+  getBillingValidationLabel,
+  getCompanyInitial,
+  getStatusLabel,
+} from '../src/features/tenants/utils/applicationPresentation.ts'
 
 test('paymentLink captures subscribe token into memory and strips URL hash', () => {
   const originalLocation = globalThis.location
@@ -71,4 +77,25 @@ test('LegacyLinkBridge handles all required legacy hash routes', () => {
   for (const marker of ['#billing/return', '#billing/cancel', '#register', 'readSubscribeHash', 'getResetProof']) {
     assert.ok(source.includes(marker), `Missing legacy hash handler: ${marker}`)
   }
+})
+
+test('applicationPresentation formats company initials, dates, and status labels safely', () => {
+  assert.equal(getCompanyInitial(' northstar '), 'N')
+  assert.equal(getCompanyInitial(''), '?')
+  assert.equal(formatSubmittedDate(undefined), '—')
+  assert.equal(formatSubmittedDate('not-a-date'), '—')
+  assert.notEqual(formatSubmittedDate('2026-12-01T10:00:00Z'), '—')
+  assert.equal(getStatusLabel('pending'), 'Pending payment')
+  assert.equal(getStatusLabel('active'), 'active')
+  assert.equal(getBillingValidationLabel(true), 'Validated')
+  assert.equal(getBillingValidationLabel(false), 'Awaiting validation')
+})
+
+test('CompaniesPage gates Invite Company on isProvider rather than canManageBilling', () => {
+  const source = readFileSync(
+    new URL('../src/features/platform/pages/CompaniesPage.tsx', import.meta.url),
+    'utf8',
+  )
+  assert.ok(source.includes('{isProvider && ('))
+  assert.ok(source.includes('billing={canManageBilling}'))
 })

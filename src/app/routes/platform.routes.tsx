@@ -3,6 +3,7 @@ import { PermissionGuard } from '@/features/auth/guards/PermissionGuard'
 import { ProtectedRoute } from '@/features/auth/guards/ProtectedRoute'
 import { PlansPage } from '@/features/billing/pages/PlansPage'
 import { CompaniesPage } from '@/features/platform/pages/CompaniesPage'
+import { CompanyDetailsPage } from '@/features/platform/pages/CompanyDetailsPage'
 import { PlatformLayout } from '@/layouts/PlatformLayout'
 
 export const platformRoutes: RouteObject = {
@@ -15,6 +16,7 @@ export const platformRoutes: RouteObject = {
   children: [
     { index: true, element: <Navigate to="/platform/companies" replace /> },
     { path: 'companies', element: <CompaniesPage /> },
+    { path: 'companies/:companyId', element: <CompanyDetailsPage /> },
     {
       path: 'plans',
       element: (
