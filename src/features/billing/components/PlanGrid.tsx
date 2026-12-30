@@ -54,7 +54,7 @@ export function PlanGrid({ plans, failure, empty, retry, range, hasNext, page, n
           {empty ?? 'No plans available. Create a plan under Plans and pricing.'}
         </div>
       )}
-      <Pagination label="Plan pages" currentPage={page} onPageChange={navigate} range={range}
+      <Pagination hideSinglePage label="Plan pages" currentPage={page} onPageChange={navigate} range={range}
         hasPrevious={page > 1} hasNext={hasNext} disabled={disabled} />
     </>
   )

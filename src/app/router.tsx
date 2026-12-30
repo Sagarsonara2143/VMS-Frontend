@@ -2,7 +2,7 @@ import { createBrowserRouter } from 'react-router-dom'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { NotFoundPage } from '@/shared/components/feedback/NotFoundPage'
 import { UnauthorizedPage } from '@/shared/components/feedback/UnauthorizedPage'
-import { authRoutes } from './routes/auth.routes'
+import { authRoutes, onboardingRoutes, planSelectionRoutes } from './routes/auth.routes'
 import { LegacyLinkBridge } from './routes/LegacyLinkBridge'
 import { platformRoutes } from './routes/platform.routes'
 import { HomeRedirect } from './routes/RouteViews'
@@ -14,6 +14,8 @@ export const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomeRedirect /> },
       authRoutes,
+      onboardingRoutes,
+      planSelectionRoutes,
       platformRoutes,
       tenantRoutes,
       {

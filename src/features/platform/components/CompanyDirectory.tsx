@@ -1,16 +1,15 @@
 import { DataTable, type DataColumn } from '@/shared/components/data-display/DataTable'
 import { Pagination } from '@/shared/components/data-display/Pagination'
 import { useState } from 'react'
-import { Copy } from 'lucide-react'
+import { Copy, Eye } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Application } from '@/features/tenants/applications'
-import { ApplicationReview } from '@/features/tenants/components/ApplicationReview'
 import { APPLICATION_STATUS_FILTER_LABELS } from '@/features/tenants/constants/application.constants'
 import type { useCompanyApplications } from '@/features/tenants/hooks/useCompanyApplications'
 import { formatSubmittedDate, getBillingValidationLabel, getCompanyInitial } from '@/features/tenants/utils/applicationPresentation'
-import { RowActionsMenu } from '@/shared/components/data-display/TableMenus'
+import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
-import { columns, exportCompanies, type Column } from '../companyDirectory'
+import { columns, type Column } from '../companyDirectory'
 
 const companyPath = (row: Application) => '/platform/companies/' + encodeURIComponent(row.id)
 const colors = {
@@ -25,7 +24,6 @@ type Props = {
   rows: Application[]
   selected: string[]
   select: (ids: string[]) => void
-  billing: boolean
   navigate: (page: number) => void
 }
 
@@ -37,8 +35,8 @@ function Pill({ label, tone }: { label: string; tone: keyof typeof colors }) {
   )
 }
 
-export function CompanyDirectory({ directory, rows, selected, select, billing, navigate }: Props) {
-  const { page, query, busy, reviewId, toggleReview, submitDecision } = directory
+export function CompanyDirectory({ directory, rows, selected, select, navigate }: Props) {
+  const { page, query, busy } = directory
   const openPage = useNavigate()
   const [feedback, setFeedback] = useState('')
   const pageSize = page?.page_size ?? 20
@@ -81,15 +79,12 @@ export function CompanyDirectory({ directory, rows, selected, select, billing, n
     {
       label: 'Actions', align: 'right', hideMobileLabel: true,
       render: (row) => (
-        <RowActionsMenu rowLabel={row.name} actions={[
-          {
-            label: reviewId === row.id ? 'Close management panel' : 'Manage company',
-            disabled: busy,
-            onSelect: () => toggleReview(row.id),
-          },
-          { label: 'Copy application ID', onSelect: () => void copy(row.id, 'Application ID') },
-          { label: 'Export company CSV', onSelect: () => exportCompanies([row]) },
-        ]} />
+        <Button asChild type="button" size="icon-sm" variant="outline">
+          <Link to={companyPath(row)} state={{ application: row }}
+            aria-label={'View ' + row.name} title="View company details">
+            <Eye aria-hidden="true" />
+          </Link>
+        </Button>
       ),
     },
   ]
@@ -105,10 +100,6 @@ export function CompanyDirectory({ directory, rows, selected, select, billing, n
         onRowClick={(row) => openPage(companyPath(row), { state: { application: row } })}
         selection={{ ids: selected, change: select, rowLabel: (row) => row.name }}
         empty="No companies found."
-        details={(row) => reviewId === row.id && (
-          <ApplicationReview application={row} billing={billing} busy={busy}
-            onRefresh={() => navigate(query.number)} onSubmitDecision={submitDecision} />
-        )}
         footer={
           <Pagination label="Company pages" hideSinglePage currentPage={query.number} onPageChange={navigate} disabled={busy}
             hasPrevious={!!page?.previous} hasNext={!!page?.next}

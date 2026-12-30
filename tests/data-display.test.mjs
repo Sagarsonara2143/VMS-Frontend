@@ -64,3 +64,15 @@ test('company pagination only appears when more than 20 results match', () => {
   assert.match(pager(21), /Next page/)
   assert.match(pager(21, 2), /Previous page/)
 })
+
+test('central breadcrumbs resolve detail names and known workspace routes', async () => {
+  const { resolveBreadcrumbs } = await server.ssrLoadModule('/src/app/routes/breadcrumbs.ts')
+  assert.deepEqual(resolveBreadcrumbs('/platform/companies/123', 'Acme'), [
+    { label: 'Platform Admin', path: '/platform' },
+    { label: 'Companies', path: '/platform/companies' },
+    { label: 'Acme' },
+  ])
+  assert.equal(resolveBreadcrumbs('/workspace/subscription').at(-1).label, 'Billing')
+  assert.equal(resolveBreadcrumbs('/platform/plans').at(-1).label, 'Plans & Pricing')
+  assert.deepEqual(resolveBreadcrumbs('/unknown'), [])
+})

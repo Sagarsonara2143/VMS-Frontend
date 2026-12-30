@@ -1,3 +1,4 @@
+import { PageHeader } from '@/shared/components/PageHeader'
 import { useState } from 'react'
 import { Info, LoaderCircle } from 'lucide-react'
 import { PageActions } from '@/shared/components/PageActions'
@@ -68,6 +69,18 @@ export function PlansPanel() {
 
   return (
     <>
+      <PageHeader title="Plans and pricing"
+        description="Manage subscription prices, usage limits and registration visibility."
+        actions={
+        <PageActions
+          csv={{
+            scope: 'Export all ' + cycle + ' plans across all pages',
+            disabled: !matching?.length || busy,
+            onClick: () => { if (matching) downloadPlans(matching, cycle) },
+          }}
+          primary={{ label: 'Create Plan', disabled: busy, onClick: () => open() }}
+        />
+      } />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Billing cycle" className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
           {(['monthly', 'annual'] as const).map((value) => (
@@ -77,14 +90,6 @@ export function PlansPanel() {
             </Button>
           ))}
         </div>
-        <PageActions
-          csv={{
-            scope: 'Export all ' + cycle + ' plans across all pages',
-            disabled: !matching?.length || busy,
-            onClick: () => { if (matching) downloadPlans(matching, cycle) },
-          }}
-          primary={{ label: 'Create Plan', disabled: busy, onClick: () => open() }}
-        />
       </div>
       <PlansStats />
       <div className="flex flex-wrap items-center justify-between gap-2">

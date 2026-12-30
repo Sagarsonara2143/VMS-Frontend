@@ -1,7 +1,7 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/components/ui/dialog'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   AlertCircle,
-  ArrowLeft,
   Building2,
   Check,
   CheckCircle2,
@@ -9,11 +9,9 @@ import {
   Copy,
   CreditCard,
   FileText,
-  RefreshCw,
   ShieldAlert,
-  Sparkles,
 } from 'lucide-react'
-import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useLocation, useOutletContext, useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { SubscriptionPanel } from '@/features/billing/Billing'
 import { fields } from '@/features/tenants/applicationFields'
@@ -27,7 +25,6 @@ import {
   getStatusLabel,
 } from '@/features/tenants/utils/applicationPresentation'
 import { StatusBadge } from '@/shared/components/data-display/StatusBadge'
-import { TextField } from '@/shared/components/forms/TextField'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
@@ -99,7 +96,10 @@ export function CompanyDetailsPage() {
   const matchedInitial = initialApp && initialApp.id === companyId ? initialApp : null
 
   const [application, setApplication] = useState<Application | null>(matchedInitial)
-  const [activeTab, setActiveTab] = useState<TabId>(() => parseHashTab(location.hash))
+  const navigate = useNavigate()
+  const requestedTab = parseHashTab(location.hash)
+  const activeTab = requestedTab === 'billing' && canManageBilling ? 'billing' : 'overview'
+  const [actionOpen, setActionOpen] = useState(false)
   const [reasonLength, setReasonLength] = useState(0)
   const [error, setError] = useState('')
   const [missingRecord, setMissingRecord] = useState(false)
@@ -115,16 +115,6 @@ export function CompanyDetailsPage() {
     setCompanyName(application?.id === companyId ? application.name : '')
     return () => setCompanyName('')
   }, [application, companyId, setCompanyName])
-
-  useEffect(() => {
-    setActiveTab(parseHashTab(location.hash))
-  }, [location.hash])
-
-  useEffect(() => {
-    if (!canManageBilling && activeTab === 'billing') {
-      setActiveTab('overview')
-    }
-  }, [canManageBilling, activeTab])
 
   const notFound = !companyId || missingRecord
   const loading = Boolean(companyId) && !application && !error && !missingRecord
@@ -171,10 +161,7 @@ export function CompanyDetailsPage() {
   }, [companyId, matchedInitial, refreshTick])
 
   function selectTab(tab: TabId) {
-    setActiveTab(tab)
-    if (window.location.hash !== `#${tab}`) {
-      window.history.replaceState(null, '', `#${tab}`)
-    }
+    navigate({ hash: '#' + tab }, { replace: true, state: location.state })
   }
 
   function retryLoad() {
@@ -200,6 +187,7 @@ export function CompanyDetailsPage() {
       setApplication((prev) => (prev ? { ...prev, ...updated } : updated))
       formRef.current?.reset()
       setReasonLength(0)
+      setActionOpen(false)
       setNotice({ tone: 'success', text: `${updated.name} · ${updated.status}` })
     } catch (cause) {
       if (controller.signal.aborted) return
@@ -222,7 +210,7 @@ export function CompanyDetailsPage() {
   }
 
   const action = application ? actionFor(application) : null
-  const hasDateFormatInFields = fields.some(([key]) => key === 'date_format')
+  const hasDateFormatInFields = fields.some(([key]) => String(key) === 'date_format')
 
   const visibleTabs: Array<{
     id: TabId
@@ -234,12 +222,7 @@ export function CompanyDetailsPage() {
       ...(canManageBilling
         ? [{ id: 'billing' as const, label: 'Subscription & billing', icon: CreditCard }]
         : []),
-      {
-        id: 'access',
-        label: 'Access & status',
-        icon: ShieldAlert,
-        badge: action ? 'Action' : undefined,
-      },
+
     ]
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -259,31 +242,6 @@ export function CompanyDetailsPage() {
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-5">
-      {/* Top utility bar with Back & Refresh */}
-      <div className="flex items-center justify-between gap-3">
-        <Link
-          to="/platform/companies"
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0b362c]/35 hover:bg-[#0b362c]/[0.03] hover:text-[#0b362c]"
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          Back to companies
-        </Link>
-
-        {application && (
-          <button
-            type="button"
-            disabled={loading || busy}
-            onClick={retryLoad}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#0b362c]/35 hover:bg-slate-50 hover:text-[#0b362c] disabled:opacity-50"
-          >
-            <RefreshCw
-              className={cn('size-3.5 text-slate-500', loading && 'animate-spin')}
-              aria-hidden="true"
-            />
-            Refresh
-          </button>
-        )}
-      </div>
 
       {loading && <DetailsSkeleton />}
 
@@ -361,6 +319,16 @@ export function CompanyDetailsPage() {
                       </span>
                     </div>
                   </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                {action && (
+                  <Button type="button" disabled={busy} onClick={() => setActionOpen(true)}
+                    variant={action === 'suspend' ? 'destructive' : 'primaryAction'}
+                    className="h-11 shrink-0 gap-2 px-5">
+                    <ShieldAlert aria-hidden="true" className="size-4" />
+                    {DECISION_LABELS[action]}
+                  </Button>
+                )}
                 </div>
               </div>
             </div>
@@ -471,7 +439,7 @@ export function CompanyDetailsPage() {
                 {fields.map(([key, label]) => {
                   const rawValue = String(Reflect.get(application, key) ?? '') || '—'
                   const isCopyable =
-                    key === 'code' || key === 'email' || key.endsWith('_email')
+                    key === 'code' || key.endsWith('_email')
                   return (
                     <div
                       key={key}
@@ -523,20 +491,20 @@ export function CompanyDetailsPage() {
               className="space-y-4"
             >
               {/* Compact top bar: title + inline meta + validation pill */}
-              <div className="flex flex-col gap-3 rounded-xl border border-slate-200/90 bg-white px-5 py-3.5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-sm font-semibold text-slate-950">Subscription &amp; billing</h2>
-                    <span className="text-xs text-slate-400">·</span>
-                    <span className="font-mono text-xs text-slate-600">{application.code}</span>
-                    <span className="text-xs text-slate-400">·</span>
-                    <span className="text-xs text-slate-500">
-                      Workspace: <strong className="font-medium text-slate-800">{getStatusLabel(application.status)}</strong>
-                    </span>
+              <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                    <CreditCard aria-hidden="true" className="size-5" />
+                  </span>
+                  <div className="min-w-0 space-y-1.5">
+                    <h2 className="text-base font-semibold tracking-tight text-foreground">Subscription &amp; billing</h2>
+                    <p className="text-sm text-muted-foreground">Manage plan coverage and workspace access.</p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-muted-foreground">{application.code}</span>
+                      <span className="text-muted-foreground">Workspace</span>
+                      <span className="font-medium text-foreground">{getStatusLabel(application.status)}</span>
+                    </div>
                   </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Stripe test mode · Updates can take up to a minute after checkout. Refresh to sync.
-                  </p>
                 </div>
 
                 <span
@@ -557,7 +525,7 @@ export function CompanyDetailsPage() {
               </div>
 
               {/* SubscriptionPanel with tighter card density */}
-              <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs sm:p-5 [&_.grid]:gap-4 [&_[class*='plan']]:p-4">
+              <div className="min-w-0">
                 <SubscriptionPanel
                   id={application.id}
                   pending={application.status === 'pending'}
@@ -567,79 +535,55 @@ export function CompanyDetailsPage() {
             </section>
           )}
 
-          {/* Tab 3: Access & status */}
-          {activeTab === 'access' && (
-            <section
-              id="panel-access"
-              role="tabpanel"
-              aria-labelledby="tab-access"
-              className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs"
-            >
-              <div className="flex items-start gap-2.5 border-b border-slate-100 px-6 py-4">
-                <ShieldAlert
-                  className="mt-0.5 size-4 shrink-0 text-rose-600"
-                  aria-hidden="true"
-                />
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-950">Company status action</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Control workspace availability for this organization.
-                  </p>
+          <Dialog open={actionOpen} onOpenChange={(open) => { if (!busy) setActionOpen(open) }}>
+            <DialogContent showCloseButton={!busy} className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
+              <DialogHeader className="border-b border-border/60 px-6 py-5 pr-12 text-left">
+                <div className="flex items-center gap-3">
+                  <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl',
+                    action === 'suspend' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary')}>
+                    <ShieldAlert aria-hidden="true" className="size-5" />
+                  </span>
+                  <div className="space-y-1">
+                    <DialogTitle className="text-lg">{action ? DECISION_LABELS[action] : 'Company status'} company</DialogTitle>
+                    <DialogDescription>Update workspace access for {application.name}.</DialogDescription>
+                  </div>
                 </div>
-              </div>
-
-              <div className="max-w-xl space-y-5 p-6">
-                {action ? (
-                  <form
-                    ref={formRef}
-                    onSubmit={(event) => submitDecision(event, action)}
-                    className="space-y-4"
-                  >
-                    <fieldset disabled={busy} className="m-0 grid gap-4 border-0 p-0">
-                      <div
-                        onInput={(e) => {
-                          const target = e.target as HTMLInputElement | HTMLTextAreaElement
-                          if (target?.name === 'reason') {
-                            setReasonLength(target.value.length)
-                          }
-                        }}
-                      >
-                        <TextField
-                          id={'reason-' + application.id}
-                          name="reason"
-                          label="Decision reason"
-                          maxLength={300}
-                          required
-                        />
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
+              </DialogHeader>
+              {action && (
+                <form ref={formRef} onSubmit={(event) => submitDecision(event, action)}>
+                  <fieldset disabled={busy} className="space-y-4 px-6 py-5">
+                    <p className="rounded-md bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
+                      {action === 'suspend'
+                        ? 'Suspending this company will make its workspace unavailable.'
+                        : 'Reactivating this company will restore workspace availability.'}
+                    </p>
+                    <div className="space-y-2">
+                      <label htmlFor={'reason-' + application.id} className="text-sm font-medium">
+                        Decision reason <span className="text-destructive" aria-hidden="true">*</span>
+                      </label>
+                      <textarea id={'reason-' + application.id} name="reason" required maxLength={300}
+                        rows={3} placeholder="Explain the reason for this change…"
+                        aria-describedby="decision-reason-help"
+                        onChange={(event) => setReasonLength(event.target.value.length)}
+                        className="block w-full resize-y rounded-md border border-input bg-background px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-50" />
+                      <div id="decision-reason-help" className="flex justify-between gap-3 text-xs text-muted-foreground">
                         <span>Recorded in the platform audit log.</span>
-                        <span>{reasonLength}/300</span>
+                        <span className="shrink-0 tabular-nums">{reasonLength}/300</span>
                       </div>
-                      <Button
-                        type="submit"
-                        disabled={busy}
-                        variant={action === 'suspend' ? 'default' : 'primaryAction'}
-                        className={cn(
-                          'h-10 w-full rounded-lg px-5 text-sm font-semibold shadow-2xs transition-colors sm:w-fit',
-                          action === 'suspend' &&
-                          'bg-rose-700 text-white hover:bg-rose-800',
-                        )}
-                      >
-                        {busy ? 'Saving…' : DECISION_LABELS[action]}
-                      </Button>
-                    </fieldset>
-                  </form>
-                ) : (
-                  <p className="text-sm leading-relaxed text-slate-500">
-                    {!application.plan_valid && application.status !== 'closed'
-                      ? 'A confirmed subscription activates a new company automatically.'
-                      : 'No status actions are available for this company.'}
-                  </p>
-                )}
-              </div>
-            </section>
-          )}
+                    </div>
+                    {notice?.tone === 'error' && <p role="alert" className="text-sm text-destructive">{notice.text}</p>}
+                  </fieldset>
+                  <div className="flex flex-col-reverse gap-2 border-t border-border/60 bg-muted/40 px-6 py-4 sm:flex-row sm:justify-end">
+                    <Button type="button" variant="outline" disabled={busy} onClick={() => setActionOpen(false)} className="h-11 px-5">Cancel</Button>
+                    <Button type="submit" disabled={busy} variant={action === 'suspend' ? 'destructive' : 'primaryAction'}
+                      className={cn('h-11 px-5', action === 'suspend' && 'bg-destructive text-white hover:bg-destructive/90')}>
+                      {busy ? 'Saving…' : DECISION_LABELS[action] + ' company'}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </DialogContent>
+          </Dialog>
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/shared/components/PageHeader'
 import { SearchInput } from '@/shared/components/forms/SearchInput'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { X } from 'lucide-react'
@@ -18,7 +19,7 @@ export function CompaniesPage() {
 }
 
 function Directory() {
-  const { isProvider, canManageBilling } = useAuth()
+  const { isProvider } = useAuth()
   const [inviteOpen, setInviteOpen] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const search = useRef<HTMLInputElement>(null)
@@ -62,11 +63,9 @@ function Directory() {
   const filter = (status: StatusFilter) => change(1, term, status)
   return (
     <div className="@container min-w-0 space-y-4">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Companies</h1>
-          <p className="mt-1 text-[13px] text-slate-600">Manage client organizations, billing and access across your network.</p>
-        </div>
+      <PageHeader title="Companies"
+        description="Manage client organizations, billing and access across your network."
+        actions={
         <PageActions
           csv={{
             scope: checked.length ? 'Export selected companies' : 'Export current page',
@@ -76,7 +75,7 @@ function Directory() {
           }}
           primary={isProvider ? { label: 'Invite Company', onClick: () => setInviteOpen(true) } : undefined}
         />
-      </header>
+      } />
       <CompanySummary totals={page?.totals} status={query.status} disabled={disabled} select={filter} />
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
         <form className="min-w-0 basis-full @xl:flex-1 @xl:max-w-96" role="search"
@@ -105,7 +104,7 @@ function Directory() {
       {message && <p role="status" className="text-sm">{message}</p>}
       {isLoading && <p role="status" className="rounded-lg border bg-white p-6 text-center text-sm">Loading companies…</p>}
       {page && <CompanyDirectory directory={directory} rows={rows} selected={checked.map(row => row.id)}
-        select={setSelected} billing={canManageBilling} navigate={change} />}
+        select={setSelected} navigate={change} />}
       {isProvider && (
         <InviteCompanyDialog open={inviteOpen} onOpenChange={setInviteOpen} />
       )}

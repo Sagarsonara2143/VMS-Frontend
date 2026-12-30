@@ -1,3 +1,5 @@
+import { CalendarDays, CheckCircle2, CreditCard, Info, RefreshCw } from 'lucide-react'
+import { cn } from '@/shared/utils/cn'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { getSubscription, issueCheckout, type Plan } from './client'
@@ -9,11 +11,17 @@ function Catalog({ busy, checkout }: { busy: boolean; checkout: (plan: Plan) => 
   const [page, setPage] = useState(1)
   const catalog = usePlans(page)
   return (
+    <div className="@container space-y-4">
+      <div>
+        <h3 className="text-base font-semibold">Choose a subscription</h3>
+        <p className="mt-1 text-sm text-muted-foreground">Compare available plans, then generate a payment link for this company.</p>
+      </div>
     <PlanGrid {...catalog} page={page} navigate={setPage} disabled={busy}>
       {(plan) => plan.is_available && Number(plan.price) > 0 && (
-        <Button type="button" variant="primaryAction" disabled={busy} onClick={() => checkout(plan)}>Set up Stripe Checkout</Button>
+        <Button type="button" variant="primaryAction" disabled={busy} onClick={() => checkout(plan)}className="w-full">Choose this plan</Button>
       )}
     </PlanGrid>
+    </div>
   )
 }
 
@@ -50,23 +58,48 @@ export function SubscriptionPanel({
   if (!info) return <p role="status" className="text-sm text-muted-foreground">Checking subscription…</p>
 
   return (
-    <section className="my-4 space-y-3 rounded-xl border border-border bg-card p-4 sm:p-5">
-      <strong className="text-sm font-semibold text-foreground">
-        Subscription · {info.status} {info.plan_code}
-      </strong>
+    <section className="@container overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><CreditCard aria-hidden="true" className="size-5" /></span>
+          <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground">Current subscription</p>
+          <h3 className="text-base font-semibold text-foreground">{info.plan_code || 'No plan assigned'}</h3>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+        <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium capitalize',
+          info.status === 'active' ? 'bg-success-bg text-success' : 'bg-warning-bg text-warning')}>
+          <span className="size-1.5 rounded-full bg-current" />
+          {info.status}
+        </span>
+        <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={busy} className="gap-1.5">
+          <RefreshCw aria-hidden="true" className="size-3.5" />Refresh
+        </Button>
+        </div>
+      </div>
+      <div className="space-y-4 p-5">
+      {(info.paid_through || info.ends_at) && (
+        <dl className="grid gap-4 sm:grid-cols-2">
+          {info.paid_through && (
+            <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-4">
+              <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
+              <dt className="text-xs text-muted-foreground">Paid through</dt>
+              <dd className="text-sm font-medium tabular-nums">{new Date(info.paid_through).toLocaleDateString()}</dd>
+            </div>
+          )}
+          {info.ends_at && (
+            <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-4">
+              <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
+              <dt className="text-xs text-muted-foreground">Access deadline</dt>
+              <dd className="text-sm font-medium tabular-nums">{new Date(info.ends_at).toLocaleString()}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       {info.stripe_enabled && (
-        <p className="text-sm text-muted-foreground">
-          Stripe test mode · Payments can take up to a minute to appear. Refresh after checkout.
-        </p>
-      )}
-      {info.paid_through && (
-        <p className="text-sm text-muted-foreground">
-          Paid through {new Date(info.paid_through).toLocaleDateString()}
-        </p>
-      )}
-      {info.ends_at && (
-        <p className="text-sm text-muted-foreground">
-          Access deadline · {new Date(info.ends_at).toLocaleString()}
+        <p className="flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+          <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />Stripe test mode · Payments can take up to a minute to appear. Refresh after checkout.
         </p>
       )}
       {info.status === 'grace' && (
@@ -75,8 +108,8 @@ export function SubscriptionPanel({
         </p>
       )}
       {info.status === 'active' && (
-        <p className="text-sm text-muted-foreground">
-          Paid access is confirmed. Customers can manage their subscription through Stripe.
+        <p className="flex items-start gap-2 rounded-lg bg-success-bg/50 p-3 text-sm text-success">
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />Paid access is confirmed. Customers can manage their subscription through Stripe.
         </p>
       )}
 
@@ -153,6 +186,7 @@ export function SubscriptionPanel({
       )}
 
       {error && <p role="alert" className="rounded-lg bg-(--alert-bg) px-4 py-3 text-sm text-destructive">{error}</p>}
+      </div>
     </section>
   )
 }

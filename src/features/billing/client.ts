@@ -7,7 +7,7 @@ export type Plan = {
   grace_days: number; is_visible: boolean; is_available: boolean; featured: boolean; branch_limit: number
   monthly_visit_limit: number; modules: string[]
 }
-type Catalog = { results: Plan[]; has_next: boolean }
+type Catalog = { results: Plan[]; has_next: boolean; reserved_plan_id?: string | null }
 type Subscription = {
   status: 'pending' | 'grace' | 'trial' | 'active' | 'scheduled' | 'expired' | 'revoked'
   stripe_enabled?: boolean; paid_through?: string | null; plan_code: string | null; starts_at: string | null; ends_at: string | null

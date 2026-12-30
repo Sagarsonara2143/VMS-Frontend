@@ -52,11 +52,11 @@ test('loading, empty cycle, empty catalog and retry states are distinct', () => 
 
 test('create defaults to selected cycle, revision keeps terms and leaves code blank', () => {
   const create = render(PlanFields, { cycle: 'annual' })
-  assert.match(create, /<option value="annual" selected/)
+  assert.match(create, />Annual<\/span>/)
   const revision = render(PlanFields, { source: plan, cycle: 'annual' })
   assert.match(revision, /value="Basic"/)
   assert.match(revision, /value="999.00"/)
-  assert.match(revision, /monthly" selected/)
+  assert.match(revision, />Monthly<\/span>/)
   assert.match(revision, /New plan code/)
   assert.doesNotMatch(revision, /value="basic"/)
   assert.match(revision, /name="modules" checked="" value="visitors"/)

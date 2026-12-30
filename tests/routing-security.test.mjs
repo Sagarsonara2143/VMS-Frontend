@@ -99,5 +99,4 @@ test('CompaniesPage gates Invite Company on isProvider rather than canManageBill
     'utf8',
   )
   assert.ok(source.includes('{isProvider && ('))
-  assert.ok(source.includes('billing={canManageBilling}'))
 })

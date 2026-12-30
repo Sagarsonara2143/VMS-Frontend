@@ -63,3 +63,37 @@ See `docs/PHASE_8_FINAL_REGRESSION_QA.md` and `docs/qa/` for the full test matri
 1. Run live end-to-end manual QA in a browser against the development backend across all auth, registration, billing, platform, tenant, role, and master-data flows.
 2. Verify responsive layouts at `375px`, `390px`, `768px`, `1024px`, `1440px`, and `1920px`.
 3. Sign off and commit the completed refactoring branch.
+
+## Shared layout foundation — Phase 2
+
+Navigation configuration now lives in config/navigation/platform.navigation.ts and
+config/navigation/tenant.navigation.ts. Layouts consume these definitions while
+existing route guards continue enforcing frontend access. Platform billing menu
+visibility still follows canManageBilling.
+
+Shared layout contracts are defined in shared/types/layout.types.ts.
+AppLayoutConfig is the contract for the subsequent shared layout migration.
+No sidebar components or dependencies were added in this phase.
+
+The centralized resolveBreadcrumbs function in app/routes/breadcrumbs.ts resolves
+known route labels and accepts a company name for detail routes. PlatformLayout
+uses its resolved current label. The complete shared breadcrumb renderer remains
+part of the later header phase. Preserve the company name setter supplied through
+Outlet context when migrating that header.
+
+Company details tab state now follows React Router hashes, preserving location
+state and enforcing billing visibility. Existing invalid field comparisons and
+unused imports were corrected without suppressing diagnostics.
+
+Validation includes type checking, lint, existing tests, breadcrumb coverage,
+and production build. A Vite bundle-size advisory remains.
+
+## Platform layout composition
+
+PlatformLayout now composes shared AppLayout, AppSidebar, and AppHeader components.
+AppLayout owns the responsive grid and main container. AppSidebar accepts navigation,
+identity labels, collapse state, logout handler, and a navigation action slot.
+AppHeader accepts centralized breadcrumbs and an action slot without inspecting routes.
+Platform-specific health and help dialogs remain in PlatformLayout. Company pages
+continue receiving the company breadcrumb setter through Outlet context.
+The unsupported static green health marker was removed.

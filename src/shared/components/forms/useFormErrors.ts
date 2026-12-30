@@ -10,5 +10,5 @@ export function useFormErrors() {
     setErrors(fields)
     return fields
   }
-  return { errors, capture, clear: () => setErrors({}) }
+  return { errors, setErrors, capture, clear: () => setErrors({}) }
 }
