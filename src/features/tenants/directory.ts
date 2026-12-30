@@ -29,3 +29,8 @@ export async function selectCompany(id: string, signal: AbortSignal) {
   return authenticatedGet('tenants/' + id + '/context/',
     (value): value is Company => company(value) && value.id === id, signal)
 }
+
+export function soleCompany(page: Directory) {
+  return page.count === 1 && page.results.length === 1 && !page.next && !page.previous
+    ? page.results[0] : null
+}

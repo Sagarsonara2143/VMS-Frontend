@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { MasterPanel } from '@/features/masters/MasterPanel'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
@@ -8,7 +7,7 @@ import { assign, can, canAssign, capabilities, createRole, loadPermissions, load
 export function RolePanel({ company }: { company: string }) {
   const [grants, setGrants] = useState<Permission[]>([])
   const [page, setPage] = useState<Awaited<ReturnType<typeof loadRoles>> | null>(null)
-  const [query, setQuery] = useState({ number: 0 })
+  const [query, setQuery] = useState({ number: 1 })
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const write = useRef<AbortController | null>(null)
@@ -19,11 +18,12 @@ export function RolePanel({ company }: { company: string }) {
     async function read() {
       const rights = await loadPermissions(company, signal)
       if (signal.aborted) return
-      const rows = query.number && can(rights, 'roles.view') ? await loadRoles(company, query.number, signal) : null
+      const rows = can(rights, 'roles.view')
+        ? await loadRoles(company, query.number, signal) : null
       if (signal.aborted) return
       setGrants(rights)
       setPage(rows)
-      if (query.number && !rows) setNotice('Role access is no longer available.')
+      if (!rows) setNotice('Role access is no longer available.')
     }
     read().catch(() => {
       if (!signal.aborted) {
@@ -98,21 +98,6 @@ export function RolePanel({ company }: { company: string }) {
 
   return (
     <section aria-label="Company roles" className="space-y-4 rounded-2xl border border-[#e0e6e9] bg-card p-6 shadow-[0_2px_5px_#0b334008]">
-      {(can(grants, 'organization.manage') || can(grants, 'organization.branch')) && (
-        <MasterPanel company={company} grants={grants} />
-      )}
-
-      {can(grants, 'roles.view') && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => navigate(query.number ? 0 : 1)}
-          className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-        >
-          {query.number ? 'Close roles' : 'Company roles'}
-        </button>
-      )}
-
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
           {notice}

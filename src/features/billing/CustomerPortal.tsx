@@ -48,12 +48,12 @@ export function CheckoutReturn({ canceled }: { canceled: boolean }) {
   return (
     <section className="mx-auto my-auto w-full max-w-[26.5rem] space-y-4">
       <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-        {canceled ? 'Checkout canceled' : 'Back from Checkout'}
+        {canceled ? 'Checkout canceled' : 'Check your inbox'}
       </h1>
       <p className="text-sm leading-relaxed text-muted-foreground">
         {canceled
           ? 'Your registration is saved. Use Continue to plans in your registration email to resume Checkout.'
-          : 'We’re confirming payment with Stripe. Once confirmed, your company activates automatically. Check your inbox for your one-time password setup link.'}
+          : 'Once Stripe confirms payment, VMS activates your company automatically. Look for “Set up your VMS account” in the administrator’s inbox. Use the link within 30 minutes to choose a password, then sign in.'}
       </p>
       <CustomerPortal />
       <div>
@@ -61,7 +61,7 @@ export function CheckoutReturn({ canceled }: { canceled: boolean }) {
           className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
           href="/"
         >
-          Return to VMS
+          {canceled ? 'Return to VMS' : 'Sign in to VMS'}
         </a>
       </div>
     </section>

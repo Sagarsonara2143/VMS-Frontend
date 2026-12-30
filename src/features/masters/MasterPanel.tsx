@@ -200,7 +200,7 @@ function Editor({
   )
 }
 
-function Records({ company, grants, resource }: Props & { resource: Resource }) {
+export function MasterPanel({ company, grants, resource }: Props & { resource: Resource }) {
   const [query, setQuery] = useState({ page: 1, search: '' })
   const [rows, setRows] = useState<Page | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>()
@@ -401,31 +401,5 @@ function Records({ company, grants, resource }: Props & { resource: Resource }) 
         </div>
       )}
     </div>
-  )
-}
-
-export function MasterPanel(props: Props) {
-  const [resource, setResource] = useState<Resource>('branches')
-  return (
-    <details className="space-y-4 break-words border-b border-border pb-4">
-      <summary className="cursor-pointer text-sm font-semibold text-primary">Organization settings</summary>
-      <label className="mt-3 grid min-w-0 gap-2 text-sm font-semibold text-foreground">
-        Manage
-        <select
-          value={resource}
-          onChange={(event) => setResource(event.target.value as Resource)}
-          className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal text-foreground shadow-xs"
-        >
-          {Object.entries(labels).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="mt-4">
-        <Records key={resource} resource={resource} {...props} />
-      </div>
-    </details>
   )
 }

@@ -2,12 +2,16 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useFormErrors } from '@/shared/components/forms/useFormErrors'
 import { ApiError } from '@/shared/services/api/client'
 import { companySteps } from '../applicationFields'
-import { sendRegistrationCode, timeLeft, verifyRegistration } from '../registration'
+import { checkCompanyCode, sendRegistrationCode, timeLeft, verifyRegistration } from '../registration'
 
 export const REGISTRATION_LABELS = [...companySteps.map((step) => step.label), 'Verify']
 export const VERIFY_STEP_INDEX = companySteps.length
 
 export function useRegistration(onExit: () => void) {
+  const focusCode = useRef(false)
+  const timer = useRef<number | undefined>(undefined)
+  const pending = useRef<{ code: string; check: ReturnType<typeof checkCompanyCode> } | null>(null)
+  const [taken, setTaken] = useState('')
   const [token, setToken] = useState('')
   const [step, setStep] = useState(0)
   const [application, setApplication] = useState<Record<string, string>>({})
@@ -29,6 +33,51 @@ export function useRegistration(onExit: () => void) {
     titleRef.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [step])
+
+  useEffect(() => () => {
+    window.clearTimeout(timer.current)
+    pending.current = null
+  }, [])
+
+  useEffect(() => {
+    if (focusCode.current && step === 0 && !busy && !resending) {
+      focusCode.current = false
+      document.getElementById('code')?.focus()
+    }
+  }, [step, validation.errors.code, busy, resending])
+
+  function codeChanged(value: string) {
+    const code = value.trim()
+    window.clearTimeout(timer.current)
+    pending.current = null
+    setTaken('')
+    setError('')
+    validation.clear()
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(code)) return
+    timer.current = window.setTimeout(async () => {
+      const check = checkCompanyCode(code)
+      pending.current = { code, check }
+      try {
+        await check
+      } catch (cause) {
+        if (pending.current?.check === check && cause instanceof ApiError && cause.code === 'company_code_taken') {
+          setTaken(code)
+          validation.capture(cause)
+        }
+      } finally {
+        if (pending.current?.check === check) pending.current = null
+      }
+    }, 450)
+  }
+
+  function showDuplicate(cause: unknown, code: string) {
+    if (!(cause instanceof ApiError) || cause.code !== 'company_code_taken') return false
+    focusCode.current = true
+    validation.capture(cause)
+    setTaken(code)
+    setStep(0)
+    return true
+  }
 
   const expiry = timeLeft(expiresAt, now)
   const cooldown = timeLeft(resendAt, now)
@@ -58,6 +107,7 @@ export function useRegistration(onExit: () => void) {
       await deliver(application)
       setNotice('A new code was sent. Use the latest email.')
     } catch (cause) {
+      if (showDuplicate(cause, application.code)) return
       if (cause instanceof ApiError && cause.status === 429) {
         const received = Date.now()
         setNow(received)
@@ -100,11 +150,19 @@ export function useRegistration(onExit: () => void) {
         data.forEach((value, key) => {
           fields[key] = String(value).trim()
         })
+        if (step === 0) {
+          window.clearTimeout(timer.current)
+          const current = pending.current
+          pending.current = null
+          await (current?.code === fields.code ? current.check : checkCompanyCode(fields.code))
+          setTaken('')
+        }
         if (isLastDetails) await deliver(fields)
         setApplication(fields)
       }
       setStep((prev) => prev + 1)
     } catch (cause) {
+      if (showDuplicate(cause, step === 0 ? String(data.get('code')).trim() : application.code)) return
       const status = cause instanceof ApiError ? cause.status : 0
       const invalid = validation.capture(cause)
       const invalidStep = companySteps.findIndex((group) => group.names.some((name) => invalid[name]))
@@ -136,6 +194,8 @@ export function useRegistration(onExit: () => void) {
   }
 
   return {
+    codeChanged,
+    taken,
     token,
     step,
     application,

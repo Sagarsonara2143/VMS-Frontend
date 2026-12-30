@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { TenantContext } from '@/features/tenants/context'
 import { selectCompany, type Company } from '@/features/tenants/directory'
 
@@ -9,7 +9,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
   const current = useRef<AbortController | null>(null)
   useEffect(() => () => current.current?.abort(), [])
 
-  function choose(id: string) {
+  const choose = useCallback((id: string) => {
     current.current?.abort()
     setSelected(null)
     setError('')
@@ -23,7 +23,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
         if (!controller.signal.aborted) setError('Company unavailable. Reload the company list.')
       },
     ).finally(() => { if (!controller.signal.aborted) setPending(false) })
-  }
+  }, [])
 
   return <TenantContext.Provider value={{ selected, choose, pending, error }}>
     {children}

@@ -26,3 +26,15 @@ export function verifyRegistration(application: Record<string, string>, code: st
     'payment_token' in value && typeof value.payment_token === 'string' && value.payment_token.length > 0,
   { application, verification_code: code.trim() })
 }
+
+export function checkCompanyCode(code: string) {
+  return browserPost(path + 'check-code/', (value): value is { available: true } =>
+    !!value && typeof value === 'object' && 'available' in value && value.available === true,
+  { code: code.trim() })
+}
+
+export function resumePayment(code: string, email: string) {
+  return browserPost(path + 'resume/', (value): value is { accepted: true } =>
+    !!value && typeof value === 'object' && 'accepted' in value && value.accepted === true,
+  { code: code.trim(), admin_email: email.trim() })
+}

@@ -66,9 +66,11 @@ test('paymentLink ignores non-subscribe hashes and missing tokens', () => {
   }
 })
 
-test('RolePanel renders MasterPanel exactly once to prevent duplicate settings UI', () => {
+test('CompanyWorkspace renders MasterPanel exactly once to prevent duplicate settings UI', () => {
   const source = readFileSync(new URL('../src/features/roles/RolePanel.tsx', import.meta.url), 'utf8')
-  const matches = source.match(/<MasterPanel\b/g) ?? []
+  assert.doesNotMatch(source, /<MasterPanel\b/)
+  const workspace = readFileSync(new URL('../src/features/tenants/CompanyWorkspace.tsx', import.meta.url), 'utf8')
+  const matches = workspace.match(/<MasterPanel\b/g) ?? []
   assert.equal(matches.length, 1)
 })
 

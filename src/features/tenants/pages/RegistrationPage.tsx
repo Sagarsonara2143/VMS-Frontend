@@ -1,3 +1,4 @@
+import { ResumePayment } from '../ResumePayment'
 import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react'
 import { ChoosePlanPage } from '@/features/billing/pages/ChoosePlanPage'
 import { TextField } from '@/shared/components/forms/TextField'
@@ -10,6 +11,8 @@ import { REGISTRATION_LABELS, useRegistration } from '../hooks/useRegistration'
 
 export function RegistrationPage({ back }: { back: () => void }) {
   const {
+    taken,
+    codeChanged,
     token,
     step,
     application,
@@ -67,7 +70,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
               disabled={busy || step !== index}
               className="m-0 grid min-w-0 grid-cols-1 gap-4 border-0 p-0 sm:grid-cols-2"
             >
-              <CompanyFields errors={errors} names={names} />
+              <CompanyFields onCodeChange={codeChanged} errors={errors} names={names} />
             </fieldset>
           </div>
         ))}
@@ -137,6 +140,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
           <ArrowRight aria-hidden="true" className="size-4" />
         </Button>
       </form>
+      {step === 0 && taken && <ResumePayment code={taken} />}
 
       <button
         type="button"

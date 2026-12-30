@@ -3,7 +3,7 @@ import { ArrowRight, Building2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/services/api/client'
 import { useTenant } from './context'
-import { listCompanies } from './directory'
+import { listCompanies, soleCompany } from './directory'
 
 type Page = Awaited<ReturnType<typeof listCompanies>>
 
@@ -16,8 +16,11 @@ export function CompanyPicker({ review }: { review?: () => void }) {
   useEffect(() => {
     const controller = new AbortController()
     listCompanies(query.page, controller.signal).then(
-      (result) => {
-        if (!controller.signal.aborted) setPage(result)
+      result => {
+        if (controller.signal.aborted) return
+        setPage(result)
+        const only = soleCompany(result)
+        if (only) choose(only.id)
       },
       (reason: unknown) => {
         if (!controller.signal.aborted) {
@@ -32,7 +35,7 @@ export function CompanyPicker({ review }: { review?: () => void }) {
       },
     )
     return () => controller.abort()
-  }, [query])
+  }, [query, choose])
 
   function load(number: number) {
     choose('')
@@ -71,7 +74,7 @@ export function CompanyPicker({ review }: { review?: () => void }) {
         </div>
       )}
 
-      {page && page.results.length > 0 && (
+      {page && page.results.length > 0 && !soleCompany(page) && (
         <div className="space-y-3">
           <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
             Company

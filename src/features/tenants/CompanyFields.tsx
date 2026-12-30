@@ -9,11 +9,13 @@ export const CompanyFields = memo(function CompanyFields({
   email,
   locked = false,
   names,
+  onCodeChange,
   errors = {},
 }: {
   email?: string
   locked?: boolean
   names?: readonly string[]
+  onCodeChange?: (code: string) => void
   errors?: Record<string, string>
 }) {
   return (
@@ -27,6 +29,7 @@ export const CompanyFields = memo(function CompanyFields({
             ) : (
               <TextField
                 id={name}
+                onChange={name === 'code' ? (event) => onCodeChange?.(event.target.value) : undefined}
                 name={name}
                 error={errors[name]}
                 label={label}

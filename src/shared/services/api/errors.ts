@@ -31,7 +31,9 @@ export class ApiError extends Error {
     this.retryAfter = Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null
     this.requestId = requestId ?? (typeof data.request_id === 'string' ? data.request_id : null)
     this.code = typeof data.code === 'string' ? data.code : 'request_failed'
-    this.errors = status === 400 && this.code === 'validation_error' ? fieldErrors(data.errors) : {}
+    const hasFields = (status === 400 && this.code === 'validation_error') ||
+      (status === 409 && this.code === 'company_code_taken')
+    this.errors = hasFields ? fieldErrors(data.errors) : {}
   }
 }
 
