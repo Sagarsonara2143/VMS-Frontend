@@ -1,3 +1,5 @@
+import { Pagination } from '@/shared/components/data-display/Pagination'
+import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
@@ -118,28 +120,8 @@ export function RolePanel({ company }: { company: string }) {
             </article>
           ))}
 
-          <div className="flex flex-wrap gap-4">
-            {page.previous && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => navigate(query.number - 1)}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                Previous
-              </button>
-            )}
-            {page.next && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => navigate(query.number + 1)}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                Next
-              </button>
-            )}
-          </div>
+          <Pagination label="Role pages" currentPage={query.number} onPageChange={navigate}
+            hasPrevious={!!page.previous} hasNext={!!page.next} disabled={busy} />
 
           {can(grants, 'roles.create') && (
             <form onSubmit={submit} className="border-t border-border pt-4">
@@ -162,8 +144,9 @@ export function RolePanel({ company }: { company: string }) {
                 <Button
                   type="submit"
                   disabled={busy}
-                  className="h-11 w-fit rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                  variant="primaryAction"
                 >
+                  <Plus aria-hidden="true" className="size-4" />
                   Create role
                 </Button>
               </fieldset>
@@ -211,7 +194,7 @@ export function RolePanel({ company }: { company: string }) {
                 <Button
                   type="submit"
                   disabled={busy}
-                  className="h-11 w-fit rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                  variant="primaryAction"
                 >
                   Apply change
                 </Button>

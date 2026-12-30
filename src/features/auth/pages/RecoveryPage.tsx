@@ -31,11 +31,7 @@ export function RecoveryPage({ back }: { back: () => void }) {
         }
         await resetPassword(resetProof, next)
         clearResetProof()
-        setDone(
-          resetProof.invitation
-            ? 'Account ready. Sign in with your new password.'
-            : 'Password changed. Sign in with your new password.',
-        )
+        back()
       } else {
         await forgotPassword(String(fields.get('email')).trim())
         setDone('If the account is eligible, check your inbox for a reset link.')

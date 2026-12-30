@@ -1,3 +1,4 @@
+import { tenantNavigation } from '@/config/navigation/tenant.navigation'
 import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
@@ -5,12 +6,6 @@ import { TenantProvider } from '@/features/tenants/TenantProvider'
 import { ConnectionStatus } from '@/shared/components/feedback/ConnectionStatus'
 import { Button } from '@/shared/components/ui/button'
 import { cn } from '@/shared/utils/cn'
-
-const navItems = [
-  { to: '/workspace', label: 'Companies', end: true },
-  { to: '/workspace/applications', label: 'Company applications' },
-  { to: '/workspace/subscription', label: 'Billing' },
-]
 
 export function TenantLayout() {
   const { identity, logoutFailed, message, isBusy, logout } = useAuth()
@@ -64,10 +59,10 @@ export function TenantLayout() {
 
         {email && (
           <nav aria-label="Workspace navigation" className="flex flex-wrap gap-2 border-b border-border pb-3">
-            {navItems.map((item) => (
+            {tenantNavigation.map((item) => (
               <NavLink
-                key={item.to}
-                to={item.to}
+                key={item.path}
+                to={item.path}
                 end={item.end}
                 className={({ isActive }) =>
                   cn(

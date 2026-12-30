@@ -11,7 +11,7 @@ import type {
 export function useCompanyApplications(platform: boolean) {
   const [reviewId, setReviewId] = useState('')
   const [page, setPage] = useState<ApplicationPage | null>(null)
-  const [query, setQuery] = useState<ApplicationQuery>({ number: 1, search: '', status: '' })
+  const [query, setQuery] = useState<ApplicationQuery>({ number: 1, search: '', status: '', sort: 'recent' })
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
@@ -19,7 +19,7 @@ export function useCompanyApplications(platform: boolean) {
 
   useEffect(() => {
     const controller = new AbortController()
-    listApplications(query.number, query.search, controller.signal, query.status).then(
+    listApplications(query.number, query.search, controller.signal, query.status, query.sort).then(
       (result) => {
         if (controller.signal.aborted) return
         if (platform && !result.can_manage) {
@@ -45,13 +45,13 @@ export function useCompanyApplications(platform: boolean) {
     }
   }, [query, platform])
 
-  function load(number: number, search = query.search, status: StatusFilter = query.status) {
+  function load(number: number, search = query.search, status: StatusFilter = query.status, sort = query.sort) {
     if (busy) return
     setPage(null)
     setFailed('')
     setMessage('')
     setReviewId('')
-    setQuery({ number, search, status })
+    setQuery({ number, search, status, sort })
   }
 
   function toggleReview(id: string) {

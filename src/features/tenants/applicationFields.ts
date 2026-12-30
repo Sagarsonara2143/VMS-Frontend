@@ -9,10 +9,26 @@ export const fields = [
 ] as const
 
 export const companySteps = [
-  { label: 'Company', title: 'Register your company', hint: 'Start with your company’s name and industry.',
+  { label: 'Company', title: 'Company information', hint: 'Enter your organization’s name, registered legal name, company code, and industry to create its workspace.',
     names: ['name', 'legal_name', 'code', 'industry'] },
   { label: 'Location', title: 'Company location', hint: 'Confirm your address and local date and time settings.',
     names: ['address', 'city', 'state', 'postcode', 'country', 'timezone', 'date_format'] },
   { label: 'Contact', title: 'Contact details', hint: 'We’ll send a verification code to the initial administrator.',
     names: ['contact_name', 'contact_email', 'contact_phone', 'admin_email'] },
 ] as const
+
+export const registrationPlaceholders: Record<string, string> = {
+  name: 'Enter your company name',
+  legal_name: 'Enter the registered legal name',
+  code: 'Enter a unique company code',
+  industry: 'Enter your industry or business sector',
+  address: 'Enter the building number, street, and area',
+  city: 'Enter your city',
+  state: 'Enter your state or region',
+  postcode: 'Enter your postal code',
+  country: 'Enter your country',
+  contact_name: 'Enter the contact person’s full name',
+  contact_email: 'Enter the company contact email',
+  contact_phone: 'Enter the contact number with country code',
+  admin_email: 'Enter the workspace administrator’s email',
+}

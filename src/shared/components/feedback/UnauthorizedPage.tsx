@@ -8,7 +8,7 @@ export function UnauthorizedPage() {
       <p className="text-sm text-muted-foreground">
         You do not have permission to view this page.
       </p>
-      <Button asChild className="h-11 rounded-lg bg-primary px-6 text-primary-foreground hover:bg-primary/90">
+      <Button asChild className="h-11 rounded-md bg-primary px-6 text-primary-foreground hover:bg-primary/90">
         <Link to="/">Go to home</Link>
       </Button>
     </section>

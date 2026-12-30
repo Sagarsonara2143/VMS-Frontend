@@ -1,7 +1,8 @@
+import { FormSelect } from '@/shared/components/forms/FormSelect'
 import { memo } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { CompanyTimeZone } from './CompanyTimeZone'
-import { fields } from './applicationFields'
+import { fields, registrationPlaceholders } from './applicationFields'
 
 const halfWidthFields = new Set(['city', 'state', 'postcode', 'country', 'timezone', 'date_format', 'code', 'industry'])
 
@@ -33,7 +34,7 @@ export const CompanyFields = memo(function CompanyFields({
                 name={name}
                 error={errors[name]}
                 label={label}
-                placeholder={name === 'code' ? 'e.g. NORTH-01' : undefined}
+                placeholder={registrationPlaceholders[name]}
                 title={name === 'code' ? 'Use letters, digits, underscores or hyphens.' : undefined}
                 maxLength={length}
                 required
@@ -48,16 +49,11 @@ export const CompanyFields = memo(function CompanyFields({
       {(!names || names.includes('date_format')) && (
         <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
           Date format
-          <select
-            name="date_format"
-            aria-invalid={!!errors.date_format}
-            aria-describedby={errors.date_format ? 'date-error' : undefined}
-            className="h-12 w-full rounded-lg border border-border bg-background px-3 text-base font-normal text-foreground shadow-xs"
-          >
-            {['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'].map((format) => (
-              <option key={format}>{format}</option>
-            ))}
-          </select>
+          <FormSelect name="date_format" label="Date format" defaultValue="YYYY-MM-DD"
+            error={errors.date_format} errorId="date-error"
+            options={['YYYY-MM-DD', 'DD/MM/YYYY', 'MM/DD/YYYY'].map((format) => ({ value: format, label: format }))}
+            className="border-border bg-background text-base shadow-xs data-[size=default]:h-12" />
+
           {errors.date_format && (
             <small className="text-xs font-medium text-destructive" id="date-error">
               {errors.date_format}

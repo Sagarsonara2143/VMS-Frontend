@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
-import { ArrowRight, CheckCircle2, Clock, CreditCard, Mail, RefreshCw } from 'lucide-react'
+import { PlanCard } from './components/PlanCard'
+import { Pagination } from '@/shared/components/data-display/Pagination'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowRight, ChevronLeft, ChevronRight, Check, Clock, CreditCard, RefreshCw } from 'lucide-react'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/services/api/client'
@@ -8,37 +10,69 @@ import { offers, pay, type Plan } from './client'
 function problem(cause: unknown) {
   if (cause instanceof ApiError) {
     if (cause.status === 404) return 'We couldn’t open checkout. Try the latest payment link in your email.'
-    if (cause.status === 409) return 'Your registration or checkout changed. Check your email for setup instructions or reload the plans.'
+    if (cause.status === 409) return 'Your checkout details changed. Check your email for setup instructions or reload the plans.'
     if (cause.status === 429) return 'Please wait a few minutes before trying again.'
   }
-  return 'Billing is temporarily unavailable. Your registration is saved. Retry from your email.'
+  return 'Billing is temporarily unavailable. Use your email link to retry later.'
 }
 
-export function ChoosePlan({ token, justVerified = false }: { token: string; justVerified?: boolean }) {
+export function ChoosePlan({ token }: { token: string }) {
+  const carousel = useRef<HTMLDivElement>(null)
+  const [edges, setEdges] = useState({ previous: false, next: false })
+  function measureCards() {
+    const element = carousel.current
+    if (element) setEdges({
+      previous: element.scrollLeft > 2,
+      next: element.scrollLeft + element.clientWidth < element.scrollWidth - 2,
+    })
+  }
+  function browseCards(direction: number) {
+    const element = carousel.current
+    element?.scrollBy({ left: direction * (element.firstElementChild?.getBoundingClientRect().width ?? 300), behavior: 'smooth' })
+  }
+  const [cycle, setCycle] = useState<Plan['cycle']>('monthly')
   const [page, setPage] = useState(1)
   const [retry, setRetry] = useState(0)
   const [data, setData] = useState<Awaited<ReturnType<typeof offers>>>()
   const [selected, setSelected] = useState<Plan>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useEffect(() => {
+    const element = carousel.current
+    if (!element) return
+    const observer = new ResizeObserver(measureCards)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [data])
+
 
   useEffect(() => {
     let active = true
-    offers(token, page).then(
+    async function loadOffers() {
+      const first = await offers(token, 1)
+      const plans = [...first.results]
+      let next = first.has_next
+      let number = 2
+      while (next && active) {
+        const result = await offers(token, number++)
+        if (!result.results.length) throw new Error('Plan pagination returned no results.')
+        plans.push(...result.results)
+        next = result.has_next
+      }
+      const results = plans.filter((plan) => plan.cycle === cycle)
+      return { ...first, results, has_next: false }
+    }
+    loadOffers().then(
       (result) => {
         if (active) {
           setData(result)
-          setSelected(result.results[0])
+          setSelected(result.results.find((plan) => plan.id === result.reserved_plan_id) ?? result.results[0])
         }
       },
       (cause) => {
         if (!active) return
         if (cause instanceof ApiError && cause.status === 404) {
-          setError(
-            justVerified
-              ? 'We couldn’t load plans yet. Try again or continue later from the payment link in your email.'
-              : 'Open the latest payment link in your email. If it has expired, verify again using the same company code.',
-          )
+          setError('Open the latest payment link in your email. If it has expired, verify again using the same company code.')
         } else if (cause instanceof ApiError && [409, 429].includes(cause.status)) {
           setError(problem(cause))
         } else {
@@ -49,7 +83,7 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
     return () => {
       active = false
     }
-  }, [token, page, retry, justVerified])
+  }, [token, page, retry, cycle])
 
   function load(next: number) {
     setData(undefined)
@@ -72,134 +106,101 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
     }
   }
 
+  const cycleToggle = (
+    <div role="group" aria-label="Billing cycle" className="inline-flex w-fit shrink-0 gap-1 rounded-full border border-border bg-muted/50 p-1">
+      {(['monthly', 'annual'] as const).map((value) => (
+        <Button key={value} type="button" size="sm" disabled={busy}
+          variant={cycle === value ? 'default' : 'ghost'} aria-pressed={cycle === value}
+          className="rounded-full px-4" onClick={() => {
+            if (cycle === value) return
+            setData(undefined)
+            setSelected(undefined)
+            setError('')
+            setCycle(value)
+          }}>
+          {value === 'monthly' ? 'Monthly' : 'Yearly'}
+        </Button>
+      ))}
+    </div>
+  )
+
   if (!data?.results.length) {
     const loading = !data && !error
+    const cycleName = cycle === 'annual' ? 'yearly' : 'monthly'
     return (
-      <section className="mx-auto my-auto w-full max-w-[36rem] space-y-5">
-        <span className="grid size-16 place-items-center rounded-full bg-success-bg text-primary">
-          {justVerified ? (
-            <CheckCircle2 aria-hidden="true" className="size-9" />
-          ) : (
-            <CreditCard aria-hidden="true" className="size-9" />
-          )}
-        </span>
-        <div className="space-y-2">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-            {justVerified ? 'Email verified' : 'Continue your setup'}
-          </h1>
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {justVerified && 'Your registration is saved. '}
-            Choose a plan and complete payment to activate your workspace.
-          </p>
+      <section className="mx-auto w-full max-w-6xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-semibold tracking-tight">Choose your plan</h1>
+            <p className="text-sm text-muted-foreground">Compare subscriptions and select the right plan for your organization.</p>
+          </div>
+          {cycleToggle}
         </div>
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-2xl border border-[#d8ebe4] bg-[#f2f8f6] p-4 text-sm leading-relaxed text-[#254b45]"
-        >
-          {loading ? (
-            <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-          ) : (
-            <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-          )}
-          <span>
-            {loading
-              ? 'Loading plans…'
-              : error || 'No plans are available yet. Use the payment link in your email to check back later.'}
+        <div className="flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-5 py-8 text-center">
+          <span className="mb-4 grid size-12 place-items-center rounded-xl bg-primary/10 text-primary">
+            {loading ? <Clock aria-hidden="true" className="size-6 animate-pulse" /> : <CreditCard aria-hidden="true" className="size-6" />}
           </span>
+          <h2 className="text-lg font-semibold">{loading ? 'Loading available plans' : error ? 'Plans could not be loaded' : 'No ' + cycleName + ' plans available'}</h2>
+          <p role="status" className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+            {loading ? 'Please wait while we retrieve the latest subscriptions.' : error || 'Try the other billing cycle to explore available plans, or check again later.'}
+          </p>
+          {!loading && <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {!error && <Button type="button" onClick={() => {
+              setData(undefined); setSelected(undefined); setCycle(cycle === 'annual' ? 'monthly' : 'annual')
+            }} className="h-10 w-auto px-4">View {cycle === 'annual' ? 'monthly' : 'yearly'} plans</Button>}
+            <Button type="button" variant="outline" onClick={() => load(1)} className="h-10 w-auto gap-2 px-4">
+              <RefreshCw aria-hidden="true" className="size-4" />{error ? 'Try again' : 'Check again'}
+            </Button>
+          </div>}
         </div>
-        <Button
-          type="button"
-          disabled={loading}
-          onClick={() => load(1)}
-          className="h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-        >
-          <RefreshCw aria-hidden="true" className="size-4" />
-          Try again
-        </Button>
-        <a
-          href="/"
-          className="mx-auto block w-fit p-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          Finish later
-        </a>
       </section>
     )
   }
 
   return (
-    <section className="mx-auto my-auto w-full max-w-[36rem] space-y-5">
-      <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
-        <CheckCircle2 aria-hidden="true" className="size-4" />
-        Email verified
-      </span>
-      <div className="space-y-2">
+    <section className="mx-auto my-auto w-full max-w-6xl space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground">Choose your plan</h1>
+        {cycleToggle}
+      </div>
+      <div>
         <p className="text-sm leading-relaxed text-muted-foreground">
           Pay securely with Stripe. Your workspace activates automatically once payment is confirmed.
         </p>
       </div>
 
-      <fieldset disabled={busy} aria-label="Subscription plans" className="m-0 grid min-w-0 gap-3.5 border-0 p-0">
-        {data.results.map((plan) => (
-          <label
-            key={plan.id}
-            className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 overflow-hidden break-words rounded-2xl border border-[#ccdcd9] p-5 transition-colors has-[:checked]:border-primary has-[:checked]:bg-[linear-gradient(120deg,#f4fff9,#edf8f5)] has-[:checked]:shadow-[0_0_0_1px_var(--vms-primary),0_8px_24px_#16493c0c] focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-primary sm:grid-cols-[auto_minmax(0,1fr)_auto]"
-          >
-            <input
-              type="radio"
-              name="plan"
-              checked={plan.id === selected?.id}
-              onChange={() => setSelected(plan)}
-              className="size-4 accent-primary"
-            />
-            <span>
-              <strong className="block text-lg text-foreground">{plan.name}</strong>
-              {plan.featured && (
-                <small className="mt-1 inline-block rounded-full bg-[#c7f5db] px-2.5 py-0.5 text-xs font-medium text-[#0b493c]">
-                  Recommended
-                </small>
-              )}
-            </span>
-            <span className="col-start-2 font-bold text-foreground sm:col-start-auto">
-              {plan.currency} {plan.price}{' '}
-              <em className="text-xs font-normal not-italic text-muted-foreground">
-                / {plan.cycle === 'annual' ? 'year' : 'month'}
-              </em>
-            </span>
-            <span className="col-start-2 -col-end-1 text-sm leading-relaxed text-muted-foreground">
-              {plan.branch_limit} branches · {plan.employee_limit} employees · {plan.gate_limit} gates
-              <br />
-              {plan.monthly_visit_limit.toLocaleString()} visits per month · {plan.storage_gb} GB storage
-            </span>
-            <span className="col-start-2 -col-end-1 text-sm font-semibold capitalize text-primary">
-              {plan.modules.join('   /   ')}
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      {data.reserved_plan_id && <p className="rounded-md border bg-muted/50 p-3 text-sm text-muted-foreground">
+        Checkout has already started for the selected plan. Other plans are shown for comparison. Continue to Stripe to resume your payment.
+      </p>}
+      <div className="@container [&_article]:min-h-0 [&_article>div]:space-y-3 [&_article>div]:p-4 [&_article_dl]:gap-1.5 [&_article_ul]:gap-1.5 [&_article_h3]:text-xl">
+        <div className="relative">
+          {(edges.previous || edges.next) && <div className="mb-2 flex justify-end gap-2">
+            <Button type="button" size="icon" variant="outline" aria-label="Previous plans"
+              disabled={!edges.previous} onClick={() => browseCards(-1)} className="rounded-full"><ChevronLeft /></Button>
+            <Button type="button" size="icon" variant="outline" aria-label="Next plans"
+              disabled={!edges.next} onClick={() => browseCards(1)} className="rounded-full"><ChevronRight /></Button>
+          </div>}
+        <div ref={carousel} onScroll={measureCards} role="region" aria-label="Available subscription plans"
+          tabIndex={0} className="flex min-w-0 snap-x snap-mandatory gap-5 overflow-x-auto px-1 pt-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
-      <div className="flex flex-wrap gap-4">
-        {page > 1 && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => load(page - 1)}
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-          >
-            Previous
-          </button>
-        )}
-        {data.has_next && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => load(page + 1)}
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-          >
-            More plans
-          </button>
-        )}
+          {data.results.map((plan) => (
+            <div key={plan.id} className={plan.id === selected?.id ? 'w-[290px] max-w-[90%] shrink-0 snap-start rounded-xl ring-1 ring-primary' : 'w-[290px] max-w-[90%] shrink-0 snap-start'}>
+              <PlanCard plan={plan}>
+                <Button type="button" variant={plan.id === selected?.id ? 'default' : 'outline'}
+                  aria-pressed={plan.id === selected?.id} disabled={busy || (!!data.reserved_plan_id && data.reserved_plan_id !== plan.id)} className="h-11 w-full"
+                  onClick={() => setSelected(plan)}>
+                  {plan.id === selected?.id && <Check aria-hidden="true" className="size-4" />}
+                  {plan.id === selected?.id ? 'Selected' : 'Select ' + plan.name}
+                </Button>
+              </PlanCard>
+            </div>
+          ))}
+        </div>
+        </div>
       </div>
+
+      <Pagination label="Plan pages" currentPage={page} onPageChange={load}
+        hasPrevious={page > 1} hasNext={!!data.has_next} disabled={busy} />
 
       {error && (
         <div className="space-y-2">
@@ -217,12 +218,12 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
       )}
 
       {selected && (
-        <div className="space-y-2">
+        <div className="flex flex-col items-end gap-2">
           <Button
             type="button"
             disabled={busy}
             onClick={checkout}
-            className="h-12 w-full rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+            className="h-11 w-auto rounded-md px-6 bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary/90"
           >
             {busy ? 'Opening Stripe…' : 'Continue to Stripe'}
             <ArrowRight aria-hidden="true" className="size-4" />
@@ -232,13 +233,6 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
           </p>
         </div>
       )}
-
-      <a
-        href="/"
-        className="mx-auto block w-fit p-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-      >
-        Finish later
-      </a>
     </section>
   )
 }

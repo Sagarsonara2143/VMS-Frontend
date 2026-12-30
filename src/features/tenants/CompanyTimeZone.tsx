@@ -1,3 +1,4 @@
+import { FormSelect } from '@/shared/components/forms/FormSelect'
 import { useEffect, useState } from 'react'
 import { loadTimeZones, matchTimeZone, timeZoneLabel } from './timeZones'
 
@@ -29,25 +30,14 @@ export function CompanyTimeZone({ error }: { error?: string }) {
       <label htmlFor="timezone" className="text-sm font-semibold text-foreground">
         Company time zone
       </label>
-      <select
-        aria-invalid={!!error}
-        aria-describedby={error ? 'timezone-error' : undefined}
-        id="timezone"
-        name="timezone"
-        required
-        key={options ? 'ready' : 'loading'}
-        defaultValue={options?.selected ?? ''}
-        className="h-12 w-full rounded-lg border border-border bg-background px-3 text-base font-normal text-foreground shadow-xs"
-      >
-        <option value="" disabled>
-          {failed ? 'Time zones unavailable' : options ? 'Choose a time zone' : 'Loading time zones…'}
-        </option>
-        {options?.choices.map(({ value, label }) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <FormSelect id="timezone" name="timezone" label="Company time zone" required
+        error={error} errorId="timezone-error"
+        key={options ? 'ready' : 'loading'} defaultValue={options?.selected ?? ''}
+        disabled={!options}
+        placeholder={failed ? 'Time zones unavailable' : options ? 'Choose a time zone' : 'Loading time zones…'}
+        options={options?.choices ?? []}
+        className="border-border bg-background text-base shadow-xs data-[size=default]:h-12" />
+
       {error && (
         <small className="text-xs font-medium text-destructive" id="timezone-error">
           {error}

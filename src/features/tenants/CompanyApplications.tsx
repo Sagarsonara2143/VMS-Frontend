@@ -1,6 +1,5 @@
 import { ApplicationFilters } from './components/ApplicationFilters'
-import { ApplicationMobileCard } from './components/ApplicationMobileCard'
-import { ApplicationPagination } from './components/ApplicationPagination'
+import { Pagination } from '@/shared/components/data-display/Pagination'
 import { ApplicationStats } from './components/ApplicationStats'
 import { ApplicationTable } from './components/ApplicationTable'
 import { useCompanyApplications } from './hooks/useCompanyApplications'
@@ -34,14 +33,8 @@ export function CompanyApplications({ platform = false, billing = false }: { pla
       {isLoading && <p role="status">Loading applications…</p>}
       {page && (
         <>
-          {page.results.length === 0 && <p>No applications found.</p>}
           <ApplicationTable rows={page.results} reviewId={reviewId} {...actions} />
-          <div className="space-y-3 md:hidden">
-            {page.results.map((row) => (
-              <ApplicationMobileCard key={row.id} application={row} expanded={reviewId === row.id} {...actions} />
-            ))}
-          </div>
-          <ApplicationPagination currentPage={query.number} hasPrevious={!!page.previous}
+          <Pagination label="Application pages" currentPage={query.number} hasPrevious={!!page.previous}
             hasNext={!!page.next} disabled={busy} onPageChange={(number) => load(number)} />
         </>
       )}

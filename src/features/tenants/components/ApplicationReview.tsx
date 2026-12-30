@@ -91,10 +91,11 @@ export function ApplicationReview({
             <Button
               type="submit"
               disabled={busy}
+              variant={action === 'suspend' ? 'default' : 'primaryAction'}
               className={
                 action === 'suspend'
-                  ? 'h-10 w-fit rounded-xl bg-destructive px-5 text-sm font-semibold text-destructive-foreground shadow-xs transition-all hover:bg-destructive/90'
-                  : 'h-10 w-fit rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-xs transition-all hover:bg-[#084d42]'
+                  ? 'h-10 w-fit rounded-md bg-destructive px-5 text-sm font-semibold text-destructive-foreground shadow-xs transition-all hover:bg-destructive/90'
+                  : undefined
               }
             >
               {DECISION_LABELS[action]}
