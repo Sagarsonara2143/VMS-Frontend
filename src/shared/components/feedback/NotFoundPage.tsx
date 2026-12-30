@@ -8,7 +8,7 @@ export function NotFoundPage() {
       <p className="text-sm text-muted-foreground">
         The page you requested does not exist or has moved.
       </p>
-      <Button asChild className="h-11 rounded-lg bg-primary px-6 text-primary-foreground hover:bg-primary/90">
+      <Button asChild className="h-11 rounded-md bg-primary px-6 text-primary-foreground hover:bg-primary/90">
         <Link to="/">Return to VMS</Link>
       </Button>
     </section>

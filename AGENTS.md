@@ -189,6 +189,9 @@ Split components based on responsibility and complexity, not arbitrary line coun
 Maintain a centralized collection of reusable UI components, including:
 
 - Button, IconButton and Input.
+- Build new tables with `DataTable` and typed `DataColumn` definitions from `@/shared/components/data-display/DataTable`. Keep shared row styles, selection and mobile behavior there.
+- Use `Pagination` from `@/shared/components/data-display/Pagination` for page navigation. Supply a range only when the total and page size are known. Otherwise use the API's previous and next flags.
+- Use `PageActions` from `@/shared/components/PageActions` for page-level CSV export and create or invite buttons. Pass the applicable actions through `csv` and `primary`. Keep sizing, icons and responsive styling in the shared component.
 - Select, Checkbox, Radio and Switch.
 - DatePicker and FileUpload.
 - Modal, Drawer and ConfirmDialog.

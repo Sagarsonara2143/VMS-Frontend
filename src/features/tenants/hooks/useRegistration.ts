@@ -12,7 +12,6 @@ export function useRegistration(onExit: () => void) {
   const timer = useRef<number | undefined>(undefined)
   const pending = useRef<{ code: string; check: ReturnType<typeof checkCompanyCode> } | null>(null)
   const [taken, setTaken] = useState('')
-  const [token, setToken] = useState('')
   const [step, setStep] = useState(0)
   const [application, setApplication] = useState<Record<string, string>>({})
   const validation = useFormErrors()
@@ -142,9 +141,8 @@ export function useRegistration(onExit: () => void) {
 
     try {
       if (isVerifying) {
-        const result = await verifyRegistration(application, String(data.get('verification_code') ?? ''))
-        setToken(result.payment_token)
-        setApplication({ code: (application.code ?? '').toLowerCase() })
+        await verifyRegistration(application, String(data.get('verification_code') ?? ''))
+        setApplication({ admin_email: application.admin_email })
       } else {
         const fields = { ...application }
         data.forEach((value, key) => {
@@ -196,7 +194,7 @@ export function useRegistration(onExit: () => void) {
   return {
     codeChanged,
     taken,
-    token,
+    isVerified: step > VERIFY_STEP_INDEX,
     step,
     application,
     errors: validation.errors,

@@ -1,6 +1,5 @@
 import { ResumePayment } from '../ResumePayment'
-import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react'
-import { ChoosePlanPage } from '@/features/billing/pages/ChoosePlanPage'
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Mail } from 'lucide-react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
@@ -13,7 +12,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
   const {
     taken,
     codeChanged,
-    token,
+    isVerified,
     step,
     application,
     errors,
@@ -32,13 +31,40 @@ export function RegistrationPage({ back }: { back: () => void }) {
     handleBack,
   } = useRegistration(back)
 
-  if (token) return <ChoosePlanPage token={token} justVerified />
+  if (isVerified) {
+    return (
+      <section className="mx-auto my-auto w-full max-w-[34rem] space-y-6">
+        <span className="grid size-16 place-items-center rounded-full bg-success-bg text-primary">
+          <CheckCircle2 aria-hidden="true" className="size-9" />
+        </span>
+        <div className="space-y-2">
+          <h1 ref={titleRef} tabIndex={-1} className="text-3xl font-semibold tracking-tight text-foreground">
+            Email verified successfully
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Your company registration is saved. Check the inbox for{' '}
+            <strong className="break-all text-foreground">{application.admin_email}</strong>.
+          </p>
+        </div>
+        <div className="flex items-start gap-3 rounded-2xl bg-success-bg p-4 text-sm leading-relaxed">
+          <Mail aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div className="space-y-2">
+            <p>
+              Open the email titled <strong>“Choose a plan for your VMS company”</strong> and select{' '}
+              <strong>Continue to plans</strong>. Choose a plan and complete payment to activate your workspace.
+            </p>
+            <p>The link expires in 7 days. If you don’t see the email, check your spam folder.</p>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   const currentMeta = isVerifying ? null : companySteps[step]
   const submitLabel = busy
     ? 'Please wait…'
     : isVerifying
-      ? 'Continue to plans'
+      ? 'Verify email'
       : isLastDetails
         ? 'Send verification code'
         : 'Continue'

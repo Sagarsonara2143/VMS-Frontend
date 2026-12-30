@@ -9,6 +9,9 @@ export type Application = {
   code: string
   name: string
   status: ApplicationStatus
+  industry?: string
+  city?: string
+  country?: string
   created_at?: string
   plan_valid?: boolean
 }
@@ -16,6 +19,7 @@ export type Application = {
 export type ApplicationTotals = Record<ApplicationStatus, number>
 
 export type ApplicationPage = {
+  page_size?: number
   can_manage: boolean
   totals?: ApplicationTotals
   results: Application[]
@@ -23,7 +27,10 @@ export type ApplicationPage = {
   previous: string | null
 }
 
+export type ApplicationSort = 'recent' | 'oldest' | 'name' | 'name_desc'
+
 export type ApplicationQuery = {
+  sort: ApplicationSort
   number: number
   search: string
   status: StatusFilter

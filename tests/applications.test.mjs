@@ -117,12 +117,13 @@ test('provider filters use server totals and reject malformed counts', async t =
     if (url.endsWith('refresh/')) return success({ refresh: randomUUID(), access: randomUUID() })
     if (url.endsWith('me/')) return success({ email: 'person@example.org' })
     const query = new URL(url, 'https://example.org').searchParams
+    assert.equal(query.get('sort'), 'name')
     assert.equal(query.get('status'), 'pending')
     assert.equal(query.get('search'), 'A & B')
     assert.equal(query.get('page'), '2')
     return success({ can_manage: true, totals, results: [], next: null, previous: null })
   })
-  const load = () => listApplications(2, 'A & B', new AbortController().signal, 'pending')
+  const load = () => listApplications(2, 'A & B', new AbortController().signal, 'pending', 'name')
   assert.deepEqual((await load()).totals, totals)
   totals.pending = -1
   await assert.rejects(load(), { status: 502 })

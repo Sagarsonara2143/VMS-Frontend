@@ -82,7 +82,7 @@ export function InviteCompanyDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="h-10 w-full rounded-lg px-4 sm:w-auto"
+              className="h-10 w-full rounded-md px-4 sm:w-auto"
             >
               Cancel
             </Button>
@@ -90,7 +90,7 @@ export function InviteCompanyDialog({
             <Button
               type="submit"
               disabled
-              className="h-10 w-full gap-2 rounded-lg px-4 sm:w-auto"
+              variant="primaryAction"
             >
               <Send
                 className="size-4"

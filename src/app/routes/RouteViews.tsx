@@ -69,7 +69,7 @@ export function RecoveryRoute() {
   useEffect(() => {
     document.title = 'VMS · Account recovery'
   }, [])
-  return <RecoveryPage back={() => navigate('/login')} />
+  return <RecoveryPage back={() => navigate('/login', { replace: true })} />
 }
 
 export function VerifyMfaRoute() {

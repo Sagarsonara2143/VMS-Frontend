@@ -3,10 +3,9 @@ import { ChoosePlan } from '../ChoosePlan'
 
 type ChoosePlanPageProps = {
   token: string | null
-  justVerified?: boolean
 }
 
-export function ChoosePlanPage({ token, justVerified = false }: ChoosePlanPageProps) {
+export function ChoosePlanPage({ token }: ChoosePlanPageProps) {
   if (!token) {
     return (
       <section className="mx-auto my-auto w-full max-w-md space-y-4 text-center">
@@ -21,5 +20,5 @@ export function ChoosePlanPage({ token, justVerified = false }: ChoosePlanPagePr
     )
   }
 
-  return <ChoosePlan token={token} justVerified={justVerified} />
+  return <ChoosePlan token={token} />
 }

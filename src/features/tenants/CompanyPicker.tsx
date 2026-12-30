@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/components/data-display/Pagination'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Building2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
@@ -65,7 +66,7 @@ export function CompanyPicker({ review }: { review?: () => void }) {
             <Button
               type="button"
               onClick={review}
-              className="mt-2 h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+              variant="primaryAction" className="mt-2"
             >
               Review applications
               <ArrowRight aria-hidden="true" className="size-4" />
@@ -91,26 +92,8 @@ export function CompanyPicker({ review }: { review?: () => void }) {
               ))}
             </select>
           </label>
-          <div className="flex flex-wrap gap-4">
-            {page.previous && (
-              <button
-                type="button"
-                onClick={() => load(query.page - 1)}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Previous
-              </button>
-            )}
-            {page.next && (
-              <button
-                type="button"
-                onClick={() => load(query.page + 1)}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Next
-              </button>
-            )}
-          </div>
+          <Pagination label="Company pages" currentPage={query.page} onPageChange={load}
+            hasPrevious={!!page.previous} hasNext={!!page.next} disabled={pending} />
         </div>
       )}
 

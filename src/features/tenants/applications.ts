@@ -3,6 +3,7 @@ import {
   APPLICATION_STATUS_VALUES,
   type Application,
   type ApplicationPage,
+  type ApplicationSort,
   type ApplicationTotals,
   type Decision,
   type StatusFilter,
@@ -35,11 +36,13 @@ function application(value: unknown): value is Application {
     ['pending', 'active', 'suspended', 'closed'].includes(value.status)
 }
 
-export function listApplications(page: number, search: string, signal: AbortSignal, status: StatusFilter = '') {
+export function listApplications(page: number, search: string, signal: AbortSignal, status: StatusFilter = '', sort: ApplicationSort = 'recent') {
   const params = new URLSearchParams({ page: String(page), search })
+  if (sort !== 'recent') params.set('sort', sort)
   if (status) params.set('status', status)
   return authenticatedGet(base + '?' + params,
     (value): value is ApplicationPage => !!value && typeof value === 'object' &&
+      (!('page_size' in value) || (Number.isSafeInteger(value.page_size) && Number(value.page_size) > 0)) &&
       'can_manage' in value && typeof value.can_manage === 'boolean' &&
       (!value.can_manage || ('totals' in value && validTotals(value.totals))) &&
       'results' in value && Array.isArray(value.results) && value.results.every(application) &&

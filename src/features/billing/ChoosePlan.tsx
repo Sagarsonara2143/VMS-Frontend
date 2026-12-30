@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/components/data-display/Pagination'
 import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, Clock, CreditCard, Mail, RefreshCw } from 'lucide-react'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
@@ -14,7 +15,7 @@ function problem(cause: unknown) {
   return 'Billing is temporarily unavailable. Your registration is saved. Retry from your email.'
 }
 
-export function ChoosePlan({ token, justVerified = false }: { token: string; justVerified?: boolean }) {
+export function ChoosePlan({ token }: { token: string }) {
   const [page, setPage] = useState(1)
   const [retry, setRetry] = useState(0)
   const [data, setData] = useState<Awaited<ReturnType<typeof offers>>>()
@@ -34,11 +35,7 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
       (cause) => {
         if (!active) return
         if (cause instanceof ApiError && cause.status === 404) {
-          setError(
-            justVerified
-              ? 'We couldn’t load plans yet. Try again or continue later from the payment link in your email.'
-              : 'Open the latest payment link in your email. If it has expired, verify again using the same company code.',
-          )
+          setError('Open the latest payment link in your email. If it has expired, verify again using the same company code.')
         } else if (cause instanceof ApiError && [409, 429].includes(cause.status)) {
           setError(problem(cause))
         } else {
@@ -49,7 +46,7 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
     return () => {
       active = false
     }
-  }, [token, page, retry, justVerified])
+  }, [token, page, retry])
 
   function load(next: number) {
     setData(undefined)
@@ -77,18 +74,13 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
     return (
       <section className="mx-auto my-auto w-full max-w-[36rem] space-y-5">
         <span className="grid size-16 place-items-center rounded-full bg-success-bg text-primary">
-          {justVerified ? (
-            <CheckCircle2 aria-hidden="true" className="size-9" />
-          ) : (
-            <CreditCard aria-hidden="true" className="size-9" />
-          )}
+          <CreditCard aria-hidden="true" className="size-9" />
         </span>
         <div className="space-y-2">
           <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-            {justVerified ? 'Email verified' : 'Continue your setup'}
+            Continue your setup
           </h1>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {justVerified && 'Your registration is saved. '}
             Choose a plan and complete payment to activate your workspace.
           </p>
         </div>
@@ -178,28 +170,8 @@ export function ChoosePlan({ token, justVerified = false }: { token: string; jus
         ))}
       </fieldset>
 
-      <div className="flex flex-wrap gap-4">
-        {page > 1 && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => load(page - 1)}
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-          >
-            Previous
-          </button>
-        )}
-        {data.has_next && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => load(page + 1)}
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-          >
-            More plans
-          </button>
-        )}
-      </div>
+      <Pagination label="Plan pages" currentPage={page} onPageChange={load}
+        hasPrevious={page > 1} hasNext={!!data.has_next} disabled={busy} />
 
       {error && (
         <div className="space-y-2">

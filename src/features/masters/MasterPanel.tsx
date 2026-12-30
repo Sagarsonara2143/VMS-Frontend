@@ -1,3 +1,6 @@
+import { SearchInput } from '@/shared/components/forms/SearchInput'
+import { Pagination } from '@/shared/components/data-display/Pagination'
+import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
@@ -49,8 +52,7 @@ function Lookup({
     <div className="space-y-2">
       <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
         Find {labels[resource].toLowerCase()}
-        <input
-          type="search"
+        <SearchInput
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
@@ -59,7 +61,6 @@ function Lookup({
             setFailed(false)
             setPage(null)
           }}
-          className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm font-normal text-foreground shadow-xs"
         />
       </label>
       <select
@@ -191,7 +192,7 @@ function Editor({
         <Button
           type="submit"
           disabled={busy}
-          className="h-11 w-fit rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+          variant="primaryAction"
         >
           Save
         </Button>
@@ -302,27 +303,24 @@ export function MasterPanel({ company, grants, resource }: Props & { resource: R
             }}
             className="flex flex-wrap items-end gap-3"
           >
-            <div className="min-w-0 flex-1">
-              <TextField id="master-search" label="Find by name or code" name="search" maxLength={100} />
-            </div>
+            <label className="grid min-w-0 flex-1 gap-2 text-sm font-semibold">
+              Find by name or code
+              <SearchInput id="master-search" name="search" maxLength={100} />
+            </label>
             <button
               type="submit"
               disabled={busy}
-              className="h-12 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
+              className="h-11 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
             >
               Search
             </button>
           </form>
 
           {rows && editable && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setEditing(null)}
-              className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-            >
+            <Button type="button" variant="primaryAction" disabled={busy} onClick={() => setEditing(null)}>
+              <Plus aria-hidden="true" className="size-4" />
               Add record
-            </button>
+            </Button>
           )}
           {!rows && !notice && <p className="text-sm text-muted-foreground">Loading…</p>}
           {rows && !rows.results.length && <p className="text-sm text-muted-foreground">No matching records.</p>}
@@ -365,7 +363,7 @@ export function MasterPanel({ company, grants, resource }: Props & { resource: R
                       <Button
                         type="submit"
                         disabled={busy}
-                        className="h-10 w-fit rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                        variant="primaryAction"
                       >
                         Apply
                       </Button>
@@ -376,28 +374,8 @@ export function MasterPanel({ company, grants, resource }: Props & { resource: R
             </article>
           ))}
 
-          <div className="flex flex-wrap gap-4">
-            {rows?.previous && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => load(query.page - 1)}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                Previous
-              </button>
-            )}
-            {rows?.next && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => load(query.page + 1)}
-                className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-              >
-                Next
-              </button>
-            )}
-          </div>
+          <Pagination label="Record pages" currentPage={query.page} onPageChange={load}
+            hasPrevious={!!rows?.previous} hasNext={!!rows?.next} disabled={busy} />
         </div>
       )}
     </div>

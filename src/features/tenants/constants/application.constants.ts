@@ -1,7 +1,5 @@
 import type { ApplicationStatus, Decision } from '../types/application.types.ts'
 
-export const ALL_STATUS_FILTER_VALUE = '__all__'
-
 export const APPLICATION_STATUS_FILTER_LABELS: Record<ApplicationStatus | '', string> = {
   '': 'All statuses',
   pending: 'Pending payment',
