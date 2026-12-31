@@ -1,6 +1,6 @@
 import { ApiError, browserPost, isEmptyData, requestJson } from '../../shared/services/api/client.ts'
 
-type Profile = { email: string; can_manage_companies?: boolean; can_manage_billing?: boolean }
+type Profile = { email: string; can_manage_companies: boolean; can_manage_billing: boolean }
 type Login = { email: string; password: string; enroll?: boolean }
 export type Challenge = { challenge: string; setup_key?: string }
 export type ResetProof = { invitation?: boolean; uid: string; token: string }
@@ -63,7 +63,7 @@ async function authenticatedRequest<T>(
   path: string,
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
-  write?: { method: 'POST' | 'PATCH'; body: string },
+  write?: { method: 'POST' | 'PATCH'; body: string; timeoutMs?: number },
 ): Promise<T> {
   signal.throwIfAborted()
   const version = generation
@@ -101,7 +101,9 @@ export function authenticatedGet<T>(
 
 export async function profile(): Promise<Profile> {
   const version = generation
-  const user = await authenticatedGet('auth/me/', hasText('email'), new AbortController().signal)
+  const user = await authenticatedGet('auth/me/', (value): value is Profile => hasText('email')(value) &&
+    typeof Reflect.get(value, 'can_manage_companies') === 'boolean' &&
+    typeof Reflect.get(value, 'can_manage_billing') === 'boolean', new AbortController().signal)
   if (version !== generation) throw new ApiError(401)
   account = user.email
   return user
@@ -162,6 +164,7 @@ export async function authenticatedPost<T>(
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
   method: 'POST' | 'PATCH' = 'POST',
+  timeoutMs?: number,
 ): Promise<T> {
-  return authenticatedRequest(path, validate, signal, { method, body: JSON.stringify(body) })
+  return authenticatedRequest(path, validate, signal, { method, body: JSON.stringify(body), timeoutMs })
 }

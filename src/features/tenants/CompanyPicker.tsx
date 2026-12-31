@@ -1,7 +1,9 @@
-import { Pagination } from '@/shared/components/data-display/Pagination'
 import { SelectField } from '@/shared/components/forms/SelectField'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Card, CardContent } from '@/shared/components/ui/card'
+import { Pagination } from '@/shared/components/data-display/Pagination'
 import { useEffect, useState } from 'react'
-import { ArrowRight, Building2 } from 'lucide-react'
+import { Building2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/services/api/client'
 import { useTenant } from './context'
@@ -9,7 +11,7 @@ import { listCompanies, soleCompany } from './directory'
 
 type Page = Awaited<ReturnType<typeof listCompanies>>
 
-export function CompanyPicker({ review }: { review?: () => void }) {
+export function CompanyPicker() {
   const { selected, choose, pending, error } = useTenant()
   const [page, setPage] = useState<Page | null>(null)
   const [query, setQuery] = useState({ page: 1 })
@@ -47,7 +49,9 @@ export function CompanyPicker({ review }: { review?: () => void }) {
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-panel-border bg-card p-6 shadow-panel">
+    <div className="min-w-0 space-y-4">
+      <PageHeader title="Companies" description="Choose a company to open its workspace." />
+      <Card><CardContent className="space-y-4">
       {!page && !failure && (
         <p role="status" className="text-sm text-muted-foreground">
           Loading companies…
@@ -63,23 +67,13 @@ export function CompanyPicker({ review }: { review?: () => void }) {
           <p className="text-sm text-muted-foreground">
             Companies appear here when your account is a member of an active workspace.
           </p>
-          {review && (
-            <Button
-              type="button"
-              onClick={review}
-              variant="primaryAction" className="mt-2"
-            >
-              Review applications
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Button>
-          )}
         </div>
       )}
 
       {page && page.results.length > 0 && !soleCompany(page) && (
         <div className="space-y-3">
-          <SelectField label="Company" placeholder="Choose a company" value={selected?.id ?? ''} onValueChange={choose}
-            options={page.results.map((company) => ({ value: company.id, label: company.name + ' (' + company.code + ')' }))} />
+          <SelectField label="Company" value={selected?.id ?? ''} onValueChange={choose} placeholder="Choose a company"
+            options={page.results.map(company => ({ value: company.id, label: company.name + ' (' + company.code + ')' }))} />
           <Pagination label="Company pages" currentPage={query.page} onPageChange={load}
             hasPrevious={!!page.previous} hasNext={!!page.next} disabled={pending} />
         </div>
@@ -100,13 +94,10 @@ export function CompanyPicker({ review }: { review?: () => void }) {
           {failure || error}
         </p>
       )}
-      <button
-        type="button"
-        onClick={() => load(1)}
-        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-      >
+      <Button type="button" variant="outline" onClick={() => load(1)}>
         Reload companies
-      </button>
+      </Button>
+      </CardContent></Card>
     </div>
   )
 }

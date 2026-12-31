@@ -1,3 +1,4 @@
+import { PageHeader } from '@/shared/components/PageHeader'
 import { ApplicationFilters } from './components/ApplicationFilters'
 import { Pagination } from '@/shared/components/data-display/Pagination'
 import { ApplicationStats } from './components/ApplicationStats'
@@ -20,7 +21,7 @@ export function CompanyApplications({ platform = false, billing = false }: { pla
 
   return (
     <section className="space-y-4">
-      {!platform && <h2 className="text-xl font-semibold">Company applications</h2>}
+      {!platform && <PageHeader title="Company applications" description="Track your company registrations and onboarding status." />}
       {page?.can_manage && page.totals && (
         <ApplicationStats totals={page.totals} activeStatus={query.status} busy={busy}
           isLoading={isLoading} onSelect={changeStatus} />

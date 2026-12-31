@@ -70,17 +70,7 @@ export function PlansPanel() {
   return (
     <>
       <PageHeader title="Plans and pricing"
-        description="Manage subscription prices, usage limits and registration visibility."
-        actions={
-        <PageActions
-          csv={{
-            scope: 'Export all ' + cycle + ' plans across all pages',
-            disabled: !matching?.length || busy,
-            onClick: () => { if (matching) downloadPlans(matching, cycle) },
-          }}
-          primary={{ label: 'Create Plan', disabled: busy, onClick: () => open() }}
-        />
-      } />
+        description="Manage subscription prices, usage limits and registration visibility." />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label="Billing cycle" className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
           {(['monthly', 'annual'] as const).map((value) => (
@@ -90,6 +80,14 @@ export function PlansPanel() {
             </Button>
           ))}
         </div>
+        <PageActions
+          csv={{
+            scope: 'Export all ' + cycle + ' plans across all pages',
+            disabled: !matching?.length || busy,
+            onClick: () => { if (matching) downloadPlans(matching, cycle) },
+          }}
+          primary={{ label: 'Create Plan', disabled: busy, onClick: () => open() }}
+        />
       </div>
       <PlansStats />
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -105,7 +103,7 @@ export function PlansPanel() {
           {busy ? <><LoaderCircle className="size-4 animate-spin" />Updating plan…</> : notice}
         </p>
       )}
-      <PlanGrid plans={matching?.slice(offset, offset + pageSize)} failure={failure} retry={retry}
+      <PlanGrid variant="admin" plans={matching?.slice(offset, offset + pageSize)} failure={failure} retry={retry}
         range={{ total: matching?.length ?? 0, pageSize, itemLabel: 'plans' }}
         page={page} navigate={setPage} disabled={busy} hasNext={!!matching && matching.length > offset + pageSize}
         empty={plans?.length ? 'No ' + cycle + ' plans. Switch billing cycles or create a plan.' : 'No plans yet. Create your first plan to get started.'}>

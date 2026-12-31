@@ -54,7 +54,8 @@ test('guards still hide lazy pages from signed-out, non-provider and non-billing
   assert.equal(await open([tenantRoutes], '/workspace', signedOut), '')
   assert.equal(await open([platformRoutes], '/platform/companies', signedOut), '')
   assert.equal(await open([platformRoutes], '/platform/companies', member), '')
-  assert.match(await open([tenantRoutes], '/workspace/subscription', member), /Subscription &amp; billing/)
+  assert.equal(await open([tenantRoutes], '/workspace', provider), '')
+  assert.match(await open([tenantRoutes], '/workspace/subscription', member), /Subscription and billing/)
   const plans = 'Active Professional subscriptions'
   assert.ok(!(await open([platformRoutes], '/platform/plans', provider)).includes(plans))
   assert.ok((await open([platformRoutes], '/platform/plans', { ...provider, canManageBilling: true })).includes(plans))

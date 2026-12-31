@@ -9,7 +9,7 @@ export const METRIC_ICON_TONE_CLASSES: Record<MetricTone, string> = {
 }
 
 export const METRIC_ACTIVE_CARD_CLASSES =
-  'border-metric-active-border bg-(image:--metric-active-gradient) text-metric-active shadow-md ring-1 ring-metric-active-border/20'
+  'border-primary/40 before:absolute before:inset-x-0 before:top-0 before:h-1 before:bg-primary'
 
 export const METRIC_IDLE_CARD_CLASSES =
-  'border-border bg-card text-muted-foreground shadow-xs hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md'
+  'border-border hover:border-primary/40'

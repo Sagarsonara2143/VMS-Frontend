@@ -14,8 +14,8 @@
 | `/billing/return`, `/billing/cancel` | Checkout result | `AuthLayout` | Public |
 | `/platform/companies`, `/platform/companies/:companyId` | Company directory and details | `PlatformLayout` | Provider |
 | `/platform/plans` | Plans and pricing | `PlatformLayout` | Provider with billing |
-| `/workspace` | Company workspace | `TenantLayout` | Signed in |
-| `/workspace/applications`, `/workspace/subscription` | Applications and billing | `TenantLayout` | Signed in |
+| `/workspace` | Company workspace | `TenantLayout` | Signed in, not a provider |
+| `/workspace/applications`, `/workspace/subscription` | Applications and billing | `TenantLayout` | Signed in, not a provider |
 | `/unauthorized`, `*` | Access denied and not found | `AuthLayout` | Public |
 
 Route files are in `src/app/routes/`. Keep components out of them.
@@ -43,6 +43,8 @@ The backend sends hash links: `#register`, `#subscribe?token=`, `#invite?`, `#re
 | `browserPost` | Public POST. Gets a CSRF token first and takes the session lock |
 | `isEmptyData` | Validator for actions that return an empty object |
 
+A request can set its own deadline with `timeoutMs`. Employee import uses 60 seconds.
+
 Signed-in requests use `authenticatedGet` and `authenticatedPost` from [auth](auth.md).
 
 `ApiError` holds `status`, `code`, `errors`, `requestId` and `retryAfter`. Status `0` is a network failure, `408` a timeout and `502` an invalid payload. Use `validationMessage` or `useFormErrors` for field errors.
@@ -59,7 +61,7 @@ Tokens are in `src/styles/tokens.css` and mapped to Tailwind in `src/index.css`.
 
 ## Watch out for
 
-- The only browser storage in use is the sidebar state in `PlatformLayout`. ESLint blocks it elsewhere.
+- The only browser storage in use is the sidebar state in `WorkspaceShell`. ESLint blocks it elsewhere.
 - Adding a page means updating the route file, `breadcrumbs.ts`, the navigation config and the table above.
 - Production hosting must serve `index.html` for unknown paths. See the [README](../../README.md#production-hosting).
 

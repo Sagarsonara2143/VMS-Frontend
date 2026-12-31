@@ -4,7 +4,7 @@ import { ProtectedRoute } from '@/features/auth/guards/ProtectedRoute'
 export const tenantRoutes: RouteObject = {
   path: '/workspace',
   element: (
-    <ProtectedRoute>
+    <ProtectedRoute tenantOnly>
       <Outlet />
     </ProtectedRoute>
   ),
@@ -15,7 +15,7 @@ export const tenantRoutes: RouteObject = {
         {
           index: true,
           lazy: async () => ({
-            Component: (await import('@/features/tenants/pages/TenantWorkspacePage')).TenantWorkspacePage,
+            Component: (await import('@/features/tenants/CompanyWorkspace')).CompanyWorkspace,
           }),
         },
         {

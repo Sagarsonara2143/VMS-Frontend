@@ -43,6 +43,28 @@ test('cards render terms, availability and accessible module labels', () => {
   assert.match(disabled, /Unavailable/)
 })
 
+test('admin plans use compact management cards and show a single-page range', async () => {
+  const html = render(PlanGrid, { variant: 'admin', plans: [plan, annual], page: 1,
+    range: { total: 2, pageSize: 6, itemLabel: 'plans' },
+    children: row => createElement(PlanActions, { plan: row, busy: false, revise() {}, update() {} }) })
+  for (const label of ['Basic', 'Annual', 'Featured', 'Published', 'Branches', 'Renewal grace', 'Revise terms', 'Unfeature', 'Disable']) {
+    assert.ok(html.includes(label), label)
+  }
+  assert.match(html, /<footer[^>]*>.*Revise terms/s)
+  assert.match(html, /Showing.*1–2.*of.*2.*plans/s)
+  assert.match(html, /Page 1 of 1/)
+  assert.doesNotMatch(html, /Featured plan|subscription for your organization/)
+})
+
+test('default plan cards retain the existing subscription presentation', async () => {
+  const { PlanCard } = await component('PlanCard')
+  const html = render(PlanCard, { plan, children: createElement('button', {}, 'Select Basic') })
+  assert.match(html, /Featured plan/)
+  assert.match(html, /Monthly.*subscription for your organization/s)
+  assert.match(html, /Select Basic/)
+  assert.doesNotMatch(html, /Revise terms|<footer/)
+})
+
 test('loading, empty cycle, empty catalog and retry states are distinct', () => {
   assert.match(render(PlanGrid, {}), /Loading plans/)
   assert.match(render(PlanGrid, { plans: [] }), /No plans available/)

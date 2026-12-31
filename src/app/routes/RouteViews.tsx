@@ -7,12 +7,7 @@ import { RecoveryCodesPage } from '@/features/auth/pages/RecoveryCodesPage'
 import { RecoveryPage } from '@/features/auth/pages/RecoveryPage'
 import { VerifyMfaPage } from '@/features/auth/pages/VerifyMfaPage'
 import { PageLoader } from '@/shared/components/feedback/PageLoader'
-
-function safeInternalPath(value: unknown): string | null {
-  if (typeof value !== 'string') return null
-  if (!value.startsWith('/') || value.startsWith('//')) return null
-  return value
-}
+import { portalHome, postLoginDestination } from '@/features/auth/navigation'
 
 export function HomeRedirect() {
   const { status, isProvider } = useAuth()
@@ -22,13 +17,13 @@ export function HomeRedirect() {
   if (status === 'recovery_codes') return <Navigate to="/recovery-codes" replace />
   if (status === 'mfa_required') return <Navigate to="/verify-mfa" replace />
   if (status === 'authenticated') {
-    return <Navigate to={isProvider ? '/platform/companies' : '/workspace'} replace />
+    return <Navigate to={portalHome(isProvider)} replace />
   }
   return <Navigate to="/login" replace />
 }
 
 export function LoginRoute() {
-  const { status, isProvider } = useAuth()
+  const { status, isProvider, canManageBilling } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -40,9 +35,8 @@ export function LoginRoute() {
   if (status === 'recovery_codes') return <Navigate to="/recovery-codes" replace />
   if (status === 'mfa_required') return <Navigate to="/verify-mfa" replace />
   if (status === 'authenticated') {
-    const requested = safeInternalPath((location.state as { from?: unknown } | null)?.from)
-    const fallback = isProvider ? '/platform/companies' : '/workspace'
-    return <Navigate to={requested ?? fallback} replace />
+    const requested = (location.state as { from?: unknown } | null)?.from
+    return <Navigate to={postLoginDestination({ isProvider, canManageBilling }, requested)} replace />
   }
 
   return (

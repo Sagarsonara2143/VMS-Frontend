@@ -12,7 +12,7 @@ export function SelectField({ label, id, className, ...props }: Omit<ComponentPr
     <div className="grid min-w-0 gap-2">
       <Label htmlFor={fieldId} className="text-sm font-semibold text-foreground">{label}</Label>
       <FormSelect {...props} id={fieldId} label={label}
-        className={cn('border-border bg-background text-base shadow-xs data-[size=default]:h-12', className)} />
+        className={cn('border-border bg-background shadow-xs', className)} />
     </div>
   )
 }

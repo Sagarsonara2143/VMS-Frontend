@@ -21,7 +21,7 @@ export function MetricCard({
 }: MetricCardProps) {
   const interactive = Boolean(onClick)
   const cardClasses = cn(
-    'group relative flex w-full flex-col items-start gap-1.5 rounded-2xl border p-4 text-left transition-all duration-150 sm:p-5',
+    'group relative flex min-w-0 w-full flex-col items-start gap-1.5 overflow-hidden rounded-lg border bg-card p-4 text-left shadow-xs transition-colors sm:p-5',
     active ? METRIC_ACTIVE_CARD_CLASSES : METRIC_IDLE_CARD_CLASSES,
     interactive &&
       'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50',
@@ -33,43 +33,34 @@ export function MetricCard({
       <div className="flex w-full items-center justify-between gap-2">
         <span
           className={cn(
-            'grid size-9 place-items-center rounded-xl transition-colors',
-            active ? 'bg-white/15 text-metric-active-icon ring-1 ring-white/15' : METRIC_ICON_TONE_CLASSES[tone],
+            'grid size-9 shrink-0 place-items-center rounded-md transition-colors',
+            METRIC_ICON_TONE_CLASSES[tone],
           )}
         >
           <Icon aria-hidden="true" className="size-4" />
         </span>
         {active && (
-          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-metric-active-strong">
+          <span className="sr-only">
             Selected
           </span>
         )}
       </div>
 
       <span
-        className={cn(
-          'mt-1.5 text-sm font-medium',
-          active ? 'text-metric-active-strong' : 'text-muted-foreground',
-        )}
+        className="mt-1.5 wrap-anywhere text-sm font-medium text-muted-foreground"
       >
         {label}
       </span>
 
       <strong
-        className={cn(
-          'text-3xl leading-none font-semibold tracking-tight tabular-nums',
-          active ? 'text-white' : 'text-foreground',
-        )}
+        className="max-w-full wrap-anywhere text-3xl leading-none font-semibold tracking-tight text-foreground tabular-nums"
       >
         {value}
       </strong>
 
       {subtitle && (
         <span
-          className={cn(
-            'text-xs',
-            active ? 'text-metric-active-muted' : 'text-muted-foreground',
-          )}
+          className="wrap-anywhere text-xs text-muted-foreground"
         >
           {subtitle}
         </span>
@@ -96,7 +87,7 @@ export function MetricCard({
 
 export function MetricCardSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn('space-y-3 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5', className)}>
+    <div className={cn('min-w-0 space-y-3 rounded-lg border border-border bg-card p-4 shadow-xs sm:p-5', className)}>
       <Skeleton className="size-9 rounded-xl" />
       <Skeleton className="h-4 w-24" />
       <Skeleton className="h-8 w-12" />

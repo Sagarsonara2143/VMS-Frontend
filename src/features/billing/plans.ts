@@ -1,4 +1,5 @@
 import { listPlans, type Plan } from './client.ts'
+import { downloadCsv, serializeCsv } from '../../shared/utils/csv.ts'
 
 export const modules = { visitors: 'Visitors', appointments: 'Appointments', reports: 'Reports' }
 export const limits = {
@@ -55,12 +56,6 @@ export function filterPlans(plans: Plan[], cycle: Plan['cycle']) {
   return plans.filter((plan) => plan.cycle === cycle)
 }
 
-function csvCell(value: string | number | boolean) {
-  const text = String(value)
-  const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text
-  return '"' + safe.replaceAll('"', '""') + '"'
-}
-
 export function plansCsv(plans: Plan[]) {
   const header = ['Name', 'Code', 'Cycle', 'Currency', 'Price', 'Status', 'Featured', 'Branches',
     'Monthly visits', 'Employees', 'Gates', 'Storage (GB)', 'Grace (days)', 'Modules']
@@ -68,13 +63,9 @@ export function plansCsv(plans: Plan[]) {
     plan.name, plan.code, plan.cycle, plan.currency, plan.price, statusOf(plan), plan.featured,
     ...limitKeys.map((key) => plan[key]), plan.modules.join(', '),
   ])
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
+  return serializeCsv([header, ...rows])
 }
 
 export function downloadPlans(plans: Plan[], cycle: Plan['cycle']) {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob(['\uFEFF', plansCsv(plans)], { type: 'text/csv;charset=utf-8' }))
-  link.download = 'vms-plans-' + cycle + '.csv'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  downloadCsv('vms-plans-' + cycle + '.csv', plansCsv(plans))
 }

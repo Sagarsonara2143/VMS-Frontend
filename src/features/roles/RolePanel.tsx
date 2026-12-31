@@ -1,7 +1,10 @@
-import { Pagination } from '@/shared/components/data-display/Pagination'
-import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { SelectField } from '@/shared/components/forms/SelectField'
+import { Pagination } from '@/shared/components/data-display/Pagination'
+import { UserRoundCog } from 'lucide-react'
+import { DataTable } from '@/shared/components/data-display/DataTable'
+import { PageActions } from '@/shared/components/PageActions'
+import { FormCheckbox, FormDialog } from '@/shared/components/forms/FormDialog'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
@@ -13,6 +16,7 @@ export function RolePanel({ company }: { company: string }) {
   const [page, setPage] = useState<Awaited<ReturnType<typeof loadRoles>> | null>(null)
   const [query, setQuery] = useState({ number: 1 })
   const [notice, setNotice] = useState('')
+  const [editor, setEditor] = useState<'create' | 'assign' | null>(null)
   const [busy, setBusy] = useState(false)
   const write = useRef<AbortController | null>(null)
 
@@ -79,6 +83,7 @@ export function RolePanel({ company }: { company: string }) {
       }
       if (signal.aborted) return
       form.reset()
+      setEditor(null)
       navigate(data.has('name') ? 1 : query.number)
       setNotice(data.has('name') ? 'Role created.' : 'Assignment updated.')
     } catch (error) {
@@ -101,79 +106,47 @@ export function RolePanel({ company }: { company: string }) {
   const assignable = page?.results.filter((item) => canAssign(grants, item)) ?? []
 
   return (
-    <section aria-label="Company roles" className="space-y-4 rounded-2xl border border-panel-border bg-card p-6 shadow-panel">
+    <section aria-label="Company roles" className="min-w-0 space-y-4">
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
           {notice}
         </p>
       )}
 
+      {!page && !notice && <p role="status" className="rounded-lg border bg-card p-6 text-center text-sm">Loading roles…</p>}
       {page && (
         <div className="space-y-4">
-          <h2 className="text-lg font-semibold text-foreground">Roles</h2>
-          {!page.results.length && <p className="text-sm text-muted-foreground">No roles found.</p>}
-          {page.results.map((row) => (
-            <article key={row.id} className="break-words border-t border-border py-4">
-              <strong className="text-sm font-semibold text-foreground">{row.name}</strong>
-              {row.system_key && <span className="text-xs text-muted-foreground"> · System</span>}
-              <p className="mt-1 text-sm text-muted-foreground">
-                {row.permissions.map((code) => capabilities[code]).join(', ')}
-              </p>
-            </article>
-          ))}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {assignable.length > 0 && <Button variant="outline" disabled={busy} onClick={() => { setNotice(''); setEditor('assign') }}><UserRoundCog />Manage member</Button>}
+            <PageActions primary={can(grants, 'roles.create') ? { label: 'Create role', disabled: busy, onClick: () => { setNotice(''); setEditor('create') } } : undefined} />
+          </div>
+          <DataTable label="Company roles" rows={page.results} rowKey={row => row.id} empty="No roles found."
+            columns={[
+              { label: 'Role', render: row => <span className="font-semibold">{row.name}</span> },
+              { label: 'Type', render: row => row.system_key ? 'System' : 'Custom' },
+              { label: 'Permissions', render: row => row.permissions.map(code => capabilities[code]).join(', ') },
+            ]}
+            footer={<Pagination label="Role pages" currentPage={query.number} onPageChange={navigate}
+              hasPrevious={!!page.previous} hasNext={!!page.next} disabled={busy} />} />
 
-          <Pagination label="Role pages" currentPage={query.number} onPageChange={navigate}
-            hasPrevious={!!page.previous} hasNext={!!page.next} disabled={busy} />
+          {can(grants, 'roles.create') && <FormDialog open={editor === 'create'} onOpenChange={open => { if (!open) setEditor(null) }}
+            title="Create custom role" description="Choose the permissions available to this role." busy={busy} error={notice}
+            onSubmit={submit} submitLabel="Create role">
+            <TextField id="role-name" name="name" label="Role name" maxLength={100} required />
+            <div className="space-y-2 text-sm text-foreground">
+              {grants.map(code => <FormCheckbox key={code} name={code} label={capabilities[code]} defaultChecked={code === 'roles.view'} />)}
+            </div>
+          </FormDialog>}
+          {assignable.length > 0 && <FormDialog open={editor === 'assign'} onOpenChange={open => { if (!open) setEditor(null) }}
+            title="Manage an existing member" description="Grant or revoke a company role for a member." busy={busy} error={notice}
+            onSubmit={submit} submitLabel="Apply change">
+            <TextField id="member-email" name="email" label="Member email" type="email" required />
+            <SelectField name="role" label="Role on this page" required defaultValue="" placeholder="Choose a role"
+              options={assignable.map(row => ({ value: row.id, label: row.name }))} />
+            <SelectField name="action" label="Action" required defaultValue="" placeholder="Choose an action"
+              options={ACCESS_ACTION_OPTIONS} />
+          </FormDialog>}
 
-          {can(grants, 'roles.create') && (
-            <form onSubmit={submit} className="border-t border-border pt-4">
-              <fieldset disabled={busy} className="m-0 grid gap-4 border-0 p-0">
-                <legend className="pb-2 text-base font-bold text-foreground">Create custom role</legend>
-                <TextField id="role-name" name="name" label="Role name" maxLength={100} required />
-                <div className="space-y-2 text-sm text-foreground">
-                  {grants.map((code) => (
-                    <label key={code} className="flex cursor-pointer items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name={code}
-                        defaultChecked={code === 'roles.view'}
-                        className="size-4 accent-primary"
-                      />
-                      {capabilities[code]}
-                    </label>
-                  ))}
-                </div>
-                <Button
-                  type="submit"
-                  disabled={busy}
-                  variant="primaryAction"
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                  Create role
-                </Button>
-              </fieldset>
-            </form>
-          )}
-
-          {assignable.length > 0 && (
-            <form onSubmit={submit} className="border-t border-border pt-4">
-              <fieldset disabled={busy} className="m-0 grid gap-4 border-0 p-0">
-                <legend className="pb-2 text-base font-bold text-foreground">Manage an existing member</legend>
-                <TextField id="member-email" name="email" label="Member email" type="email" required />
-                <SelectField name="role" label="Role on this page" placeholder="Choose a role" required
-                  defaultValue="" options={assignable.map((row) => ({ value: row.id, label: row.name }))} />
-                <SelectField name="action" label="Action" placeholder="Choose an action" required
-                  defaultValue="" options={ACCESS_ACTION_OPTIONS} />
-                <Button
-                  type="submit"
-                  disabled={busy}
-                  variant="primaryAction"
-                >
-                  Apply change
-                </Button>
-              </fieldset>
-            </form>
-          )}
         </div>
       )}
     </section>

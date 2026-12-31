@@ -96,7 +96,7 @@ Phase 1 covers two milestones. Steps 1–14 deliver a controlled pilot for 2–5
 **PR-06–07 · Requires** step 6. **Files** — `features/masters`, `features/gates`, `pages/settings`, shared table and form controls.
 
 - [ ] Implement branch, department, designation and employee maintenance, followed by visitor types, purposes, identity types, operating hours and applicable policies. Add other masters with their consuming workflows.
-- [ ] Support employee CSV/Excel import using the approved template. Show validation failures by row, duplicate handling and the server's final import counts.
+- [ ] Support employee CSV/Excel import using the approved template. Show validation failures by row, duplicate handling and the server's final import counts. CSV is built. Browser import acceptance and Excel files are still open.
 - [ ] Configure gates, types and guard assignments. Support generation, display, rotation and disabling of server-issued registration QR references.
 - [ ] Keep public registration QR references distinct from individual visitor passes. Resolve the active tenant, branch and gate through the backend.
 

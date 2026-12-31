@@ -33,22 +33,12 @@
   --color-info: var(--vms-info);
   --color-info-bg: var(--vms-info-bg);
   --color-brand: var(--vms-brand);
-  --color-brand-hover: var(--vms-brand-hover);
   --color-brand-shade: var(--vms-brand-shade);
-  --color-brand-overlay: var(--vms-brand-overlay);
   --color-danger: var(--vms-danger);
   --color-danger-bg: var(--vms-danger-bg);
   --color-neutral: var(--vms-neutral);
   --color-neutral-bg: var(--vms-neutral-bg);
-  --color-subtle: var(--vms-subtle);
   --color-faint: var(--vms-faint);
-  --color-panel-border: var(--vms-panel-border);
-  --color-metric-active: var(--vms-metric-active);
-  --color-metric-active-border: var(--vms-metric-active-border);
-  --color-metric-active-icon: var(--vms-metric-active-icon);
-  --color-metric-active-strong: var(--vms-metric-active-strong);
-  --color-metric-active-muted: var(--vms-metric-active-muted);
-  --shadow-panel: var(--vms-panel-shadow);
   --color-border: var(--vms-border);
   --color-input: var(--vms-input);
   --color-ring: var(--vms-ring);
@@ -100,7 +90,7 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 4px;
+    outline: 2px solid var(--vms-ring);
+    outline-offset: 2px;
   }
 }

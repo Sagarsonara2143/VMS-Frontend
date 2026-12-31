@@ -14,7 +14,8 @@ Owns the browser session, sign-in, MFA, password recovery, route guards and the 
 | `resetLink.ts` | Reads `#reset?` and `#invite?` proofs into memory and strips them from the URL |
 | `context/AuthProvider.tsx`, `hooks/useAuth.ts` | Session state for React |
 | `hooks/useLogin.ts` | Sign-in form logic |
-| `guards/ProtectedRoute.tsx` | Requires a session, and optionally a provider account |
+| `guards/ProtectedRoute.tsx` | Requires a session. `requireProvider` admits only providers, and `tenantOnly` sends providers to the platform area |
+| `navigation.ts` | Home page by account type, and the safe page to open after sign-in |
 | `guards/PermissionGuard.tsx` | Shows content by provider flag or tenant permission |
 | `pages/` | Login, MFA, recovery codes and recovery screens |
 | `registration/` | Registration page, success screen and `useRegistration` |
@@ -38,8 +39,9 @@ Registration screens call the API functions in `src/features/tenants/registratio
 - `browserPost` takes the `vms-session` browser lock, so tabs do not rotate the token at the same time.
 - A write is retried once, and only when the error code is `unauthorized`. Any other failure may have reached the server.
 - After a refresh, the account is compared with the current one. Another tab may have signed in as someone else.
-- `features/tenants/pages/RegistrationPage.tsx` and `features/tenants/hooks/useRegistration.ts` only re-export the code in `registration/`. Edit the originals.
+- `profile()` rejects a response without both provider flags, so the backend must always send them.
+- An unconfirmed sign-out shows a retry screen instead of any signed-in page.
 
 ## Tests
 
-`tests/session.test.mjs`, `tests/contract.test.mjs`, `tests/routing-security.test.mjs`
+`tests/session.test.mjs`, `tests/contract.test.mjs`, `tests/routing-security.test.mjs`, `tests/navigation.test.mjs`

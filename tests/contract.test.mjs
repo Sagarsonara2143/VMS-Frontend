@@ -5,8 +5,8 @@ import { failure, success } from './responses.mjs'
 import { ApiError, requestJson, validationMessage } from '../src/shared/services/api/client.ts'
 import { authenticatedGet, authenticatedPost, onSessionExpired, signIn, signOut } from '../src/features/auth/session.ts'
 
-const user = { email: 'actor@example.org' }
-const login = { ...user, password: randomUUID() }
+const user = { email: 'actor@example.org', can_manage_companies: false, can_manage_billing: false }
+const login = { email: user.email, password: randomUUID() }
 const signal = new AbortController().signal
 const accepts = data => data?.ok === true
 

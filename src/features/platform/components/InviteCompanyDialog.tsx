@@ -4,18 +4,10 @@ import { ApiError } from '@/shared/services/api/client'
 import { useRef, useState, type FormEvent } from 'react'
 import { authenticatedPost } from '@/features/auth/session'
 import { validationMessage } from '@/shared/services/api/client'
-import { Building2, Send } from 'lucide-react'
+import { Building2 } from 'lucide-react'
 
 import { TextField } from '@/shared/components/forms/TextField'
-import { Button } from '@/shared/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/components/ui/dialog'
+import { FormDialog } from '@/shared/components/forms/FormDialog'
 
 type InviteCompanyDialogProps = {
   open: boolean
@@ -65,38 +57,11 @@ export function InviteCompanyDialog({
       setBusy(false)
     }
   }
-  return (
-    <Dialog open={open} onOpenChange={(next: boolean) => { if (!busy) { setSent(''); setError(''); onOpenChange(next) } }}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-xl border border-slate-200/90 bg-white p-0 shadow-xl sm:max-w-lg">
-        <DialogHeader className="border-b border-slate-100 px-5 py-4 pr-12 text-left sm:px-6">
-          <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-md bg-brand text-emerald-100 ring-1 ring-emerald-400/20"
-            >
-              <Building2 className="size-4" />
-            </span>
-            <div className="min-w-0 space-y-0.5">
-              <DialogTitle className="text-base font-semibold tracking-tight text-slate-950">
-                Invite company
-              </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
-                Send an onboarding invitation to a new organization.
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        <form
-          noValidate
-          onSubmit={submit}
-          className="px-5 py-5 sm:px-6"
-        >
-          <fieldset
-            disabled={busy || !!sent}
-            className="m-0 grid min-w-0 grid-cols-1 gap-4 border-0 p-0 disabled:opacity-75 sm:grid-cols-2 [&_input]:rounded-md [&_textarea]:rounded-md"
-          >
-            <div className="sm:col-span-2">
+  return <FormDialog open={open} onOpenChange={next => { setSent(''); setError(''); onOpenChange(next) }}
+    title="Invite company" description="Send an onboarding invitation to a new organization." icon={Building2}
+    busy={busy} disabled={!!sent} error={error} message={sent} noValidate onSubmit={submit}
+    submitLabel="Send invitation" busyLabel="Sending…" cancelLabel={sent ? 'Done' : 'Cancel'}>
+            <div>
               <TextField
                 id="invite-company-name"
                 name="name"
@@ -135,32 +100,5 @@ export function InviteCompanyDialog({
               />
               <p className="text-[11px] text-slate-400">Receives setup link</p>
             </div>
-          </fieldset>
-
-          {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
-          {sent && <p role="status" className="mt-3 text-sm text-primary">{sent}</p>}
-          <DialogFooter className="mt-7 gap-2 border-t border-slate-100 pt-5 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-              className="h-10 w-full rounded-md border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto"
-            >
-              {sent ? 'Done' : 'Cancel'}
-            </Button>
-
-            <Button
-              type="submit"
-              disabled={busy || !!sent}
-              variant="primaryAction"
-              className="h-10 w-full gap-2 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50 sm:w-auto"
-            >
-              <Send className="size-3.5" aria-hidden="true" />
-              {busy ? 'Sending…' : 'Send invitation'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
+  </FormDialog>
 }

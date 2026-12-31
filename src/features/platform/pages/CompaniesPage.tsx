@@ -1,6 +1,6 @@
 import { PageHeader } from '@/shared/components/PageHeader'
-import { SearchInput } from '@/shared/components/forms/SearchInput'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { SearchForm } from '@/shared/components/forms/SearchForm'
+import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import type { StatusFilter } from '@/features/tenants/applications'
@@ -47,19 +47,6 @@ function Directory() {
     load(number, term, status)
   }
 
-  const needsMore = term.length === 1 && term !== query.search
-
-  function submitSearch() {
-    if (term !== query.search || query.number !== 1 || failed) change(1, term)
-  }
-
-  const runSearch = useEffectEvent(submitSearch)
-  useEffect(() => {
-    if (busy || needsMore || term === query.search) return
-    const timer = window.setTimeout(runSearch, term ? 500 : 0)
-    return () => window.clearTimeout(timer)
-  }, [busy, needsMore, term, query.search])
-
   const filter = (status: StatusFilter) => change(1, term, status)
   return (
     <div className="@container min-w-0 space-y-4">
@@ -78,14 +65,9 @@ function Directory() {
       } />
       <CompanySummary totals={page?.totals} status={query.status} disabled={disabled} select={filter} />
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-        <form className="min-w-0 basis-full @xl:flex-1 @xl:max-w-96" role="search"
-          onSubmit={(event) => { event.preventDefault(); submitSearch() }}>
-          <SearchInput ref={search} maxLength={100} disabled={busy} value={draft}
-            aria-label="Search companies by name or code" aria-keyshortcuts="Meta+k Control+k"
-            aria-describedby={needsMore ? 'company-search-hint' : undefined}
-            placeholder="Search by company name or code"
-            onChange={(event) => { setDraft(event.target.value) }} />
-        </form>
+        <SearchForm ref={search} maxLength={100} disabled={busy} value={draft} appliedValue={query.search}
+          onValueChange={setDraft} onSearch={term => { if (term !== query.search || query.number !== 1 || failed) change(1, term) }}
+          aria-label="Search companies by name or code" aria-keyshortcuts="Meta+k Control+k" placeholder="Search by company name or code" />
         {(query.status || query.search) && (
           <Button variant="ghost" className="h-11 text-xs text-primary" onClick={() => { setDraft(''); change(1, '', '') }} disabled={disabled}>
             <X />Clear filters
@@ -95,11 +77,6 @@ function Directory() {
           <ApplicationStatusFilter value={query.status} onValueChange={filter} disabled={disabled} />
         </div>
       </div>
-      {needsMore && (
-        <p id="company-search-hint" role="status" className="text-xs text-muted-foreground">
-          Type another character or press Enter to search.
-        </p>
-      )}
       {failed && <p role="alert" className="text-sm text-destructive">{failed}</p>}
       {message && <p role="status" className="text-sm">{message}</p>}
       {isLoading && <p role="status" className="rounded-lg border bg-white p-6 text-center text-sm">Loading companies…</p>}

@@ -15,6 +15,7 @@ Find the task, read the listed documents in order, then open the code. `AGENTS.m
 | Plans, pricing, plan form, CSV | [billing](modules/billing.md) → [plan catalog data](guides/plan-catalog.md) | [billing](../../VMS-Backend/docs/contracts/billing.md) | 14 |
 | Checkout, payment link, Stripe portal | [billing](modules/billing.md) → [checkout flow](flows/plan-checkout.md) | [Stripe](../../VMS-Backend/docs/contracts/stripe.md) | 16 |
 | Branches, departments, designations, employees, gates | [organization](modules/organization.md) | [organization](../../VMS-Backend/docs/contracts/masters.md) | 14, 17 |
+| Employee CSV import | [organization](modules/organization.md) | [employee import](../../VMS-Backend/docs/contracts/employee-import.md) | 14, 17 |
 | Roles, permissions, assignments | [organization](modules/organization.md) | [roles](../../VMS-Backend/docs/contracts/roles.md) | 16, 17 |
 | Route, guard, navigation, breadcrumb, layout | [app shell](modules/app-shell.md) | — | 4, 21 |
 | API client, errors, timeouts | [app shell](modules/app-shell.md) | [responses](../../VMS-Backend/docs/contracts/responses.md) | 12, 20 |

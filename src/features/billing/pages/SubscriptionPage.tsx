@@ -1,13 +1,13 @@
 import { CustomerPortal } from '../CustomerPortal'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/components/ui/card'
 
 export function SubscriptionPage() {
-  return (
-    <div className="rounded-xl border border-border bg-card p-6">
-      <h2 className="mb-2 text-lg font-semibold text-foreground">Subscription & billing</h2>
-      <p className="mb-4 text-sm text-muted-foreground">
-        Manage your company subscription through the Stripe customer portal.
-      </p>
-      <CustomerPortal />
-    </div>
-  )
+  return <div className="min-w-0 space-y-4">
+    <PageHeader title="Subscription and billing" description="Manage your company plan and billing details." />
+    <Card>
+      <CardHeader><CardTitle>Customer portal</CardTitle><CardDescription>Manage your company subscription through the Stripe customer portal.</CardDescription></CardHeader>
+      <CardContent><CustomerPortal /></CardContent>
+    </Card>
+  </div>
 }

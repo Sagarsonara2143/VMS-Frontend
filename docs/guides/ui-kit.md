@@ -10,21 +10,26 @@ Build every screen from these parts. If something is missing, extend the shared 
 | Page title and actions | `PageHeader` with `PageActions` (CSV export, create, invite) | `PageHeader`, `PageActions` |
 | Table | `DataTable` with typed `DataColumn` definitions | `data-display/DataTable` |
 | Page navigation | `Pagination` | `data-display/Pagination` |
-| Row actions menu | `RowActionsMenu` | `data-display/TableMenus` |
+| Copyable code | `CopyChip` | `data-display/CopyChip` |
 | Status label | `StatusBadge` | `data-display/StatusBadge` |
 | Number card | `MetricCard` | `data-display/MetricCard` |
 | Text field | `TextField` | `forms/TextField` |
 | Dropdown in a form | `SelectField`, which adds the label. Use `FormSelect` alone when the label or error needs its own layout | `forms/SelectField`, `forms/FormSelect` |
 | Dropdown in a filter | `FilterSelect` | `forms/FilterSelect` |
-| Search box | `SearchInput` | `forms/SearchInput` |
+| Search box on a list | `SearchForm`. It searches after a pause or on Enter. Use `SearchInput` alone only for other layouts | `forms/SearchForm`, `forms/SearchInput` |
+| Long text field | `TextAreaField` | `forms/TextAreaField` |
+| Checkbox in a form | `FormCheckbox` | `forms/FormDialog` |
+| File selection | `FileUploader`. It selects and validates files, and the form uploads them | `forms/FileUploader` |
+| CSV export | `serializeCsv`, `downloadCsv`, which escape spreadsheet formulas | `@/shared/utils/csv` |
 | Six-digit code | `VerificationCodeInput` | `forms/VerificationCodeInput` |
 | Field errors | `useFormErrors` | `forms/useFormErrors` |
-| Dialog or confirmation | `Dialog` | `ui/dialog` |
+| Form in a dialog | `FormDialog`, or `FormFields` with `FormActions` on a page | `forms/FormDialog` |
+| Other dialog or confirmation | `Dialog` | `ui/dialog` |
 | Message | `Alert` | `ui/alert` |
 | Loading a page, loading content | `PageLoader`, `Skeleton` | `feedback/PageLoader`, `ui/skeleton` |
 | Page failed to load or render | `RouteErrorPage`, set once on the root route | `feedback/RouteErrorPage` |
 | Step progress | `StepIndicator` | `onboarding/StepIndicator` |
-| App shell | `AppLayout`, `AppSidebar`, `AppHeader` | `layout/` |
+| App shell | `WorkspaceShell`, which combines `AppLayout`, `AppSidebar` and `AppHeader` | `layout/` |
 | Icon | `lucide-react` | — |
 
 Add a missing primitive with `npx shadcn@4.24.1 add <component>`. It is generated into `ui/`. This can add a dependency, which needs approval.
@@ -47,15 +52,14 @@ Add a missing primitive with `npx shadcn@4.24.1 add <component>`. It is generate
 - Disable the submit button while saving, and guard the handler with a ref. State alone does not stop a fast double click.
 - Use a confirmation dialog for destructive actions.
 - Give a required dropdown `defaultValue=""` and a `placeholder`. The form then cannot be submitted until the user chooses.
-- Do not disable a dropdown while its options load if it already has a value. Disabled fields are left out of the submitted form.
+- Do not disable a dropdown while its options load. Disabled fields are left out of the submitted form.
 - Never use a native `<select>`, `<table>` or `window.confirm`. ESLint blocks them.
 
 ## Styling
 
 - Use semantic classes: `bg-primary`, `text-muted-foreground`, `bg-card`, `border-border`, `bg-success-bg`, `text-warning`, `text-destructive`.
 - A new color, shadow or radius is a token in `src/styles/tokens.css`, mapped in `src/index.css`. Never write a hex value in a component. ESLint blocks them.
-- Use `brand` for the dark green surfaces, `neutral` for inactive states and `metric-active-*` for the highlighted metric card.
-- `cn()` does not know custom shadow names. Do not combine `shadow-panel` with another shadow class in one `cn()` call.
+- Use `brand` for the dark green surfaces and `neutral` for neutral metric icons.
 - Join conditional classes with `cn()` from `@/shared/utils/cn`.
 - A component's own variant classes stay beside it. Class maps used by several components go in `src/shared/constants/`.
 - Write full class names. Tailwind cannot find names built from parts.

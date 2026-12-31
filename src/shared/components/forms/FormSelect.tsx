@@ -18,7 +18,7 @@ export function FormSelect({ label, id, error, errorId, options, className, plac
   return (
     <Select {...props} value={current} onValueChange={(next) => { setSelected(next); onValueChange?.(next) }}>
       <SelectTrigger id={id} aria-label={label} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
-        className={cn('w-full rounded-md border-border/60 bg-muted/60 px-3 text-sm font-normal text-foreground data-[size=default]:h-11', className)}>
+        className={cn('w-full rounded-md border-border bg-background px-3 text-sm font-normal text-foreground shadow-xs data-[size=default]:h-11', className)}>
         <SelectValue placeholder={placeholder}>{options.find((option) => option.value === current)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent position="popper" className="rounded-md p-1">

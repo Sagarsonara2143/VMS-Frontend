@@ -20,6 +20,16 @@ More work on the same task on the same day updates its entry instead of adding a
 
 ---
 
+## 2026-12-31 — Employee import and shared workspace UI merged into project standards
+
+**Changed:** Merged `main` into `project-standards`. This adds the employee CSV import, `WorkspaceShell`, `FormDialog`, `SearchForm`, `FileUploader`, `CopyChip` and shared CSV helpers by Chitranshi Gourana, and removes unused files. Providers who open `/workspace` now go to the platform area. Conflicts keep the new layouts with the shared dropdowns, option constants, color tokens and on-demand page loading. Record dropdowns stay enabled while loading, so their value is always submitted. Status labels use semantic tokens, so their shades differ slightly from `main`. Removed color tokens that nothing uses.
+**Why:** Bring the new screens under the project standards.
+**Files:** `src/app/routes/`, `src/features/masters/`, `src/features/roles/`, `src/features/tenants/`, `src/features/platform/`, `src/features/auth/`, `src/shared/`, `src/styles/tokens.css`, `eslint.config.js`, `tests/lazy-routes.test.mjs`
+**Docs:** `docs/guides/ui-kit.md`, `docs/guides/development.md`, `docs/modules/`, `docs/known-gaps.md`, `docs/TASK-ROUTER.md`, `Project_docs/Phase1-Implementation-Plan.md`. The cleanup audit moved to `docs/archive/`. Task history from the README and phase documents was not carried over.
+**Verification:** ESLint, the type check, the Vite build and `check-docs.mjs` passed. Node tests passed, 94 of 94, including a new check that providers cannot open the company workspace.
+**Browser check:** not run. The merged screens need one before release: employee import, record forms, roles, company selection, the sidebar at mobile width and status colors.
+**Follow-up:** Lookups load every page of records, see [known gaps](known-gaps.md).
+
 ## 2026-12-31 — Color tokens replace hex values
 
 **Changed:** Replaced every hex color in component class names with a named token of the same value. ESLint now blocks hex colors in `.ts` and `.tsx` files.

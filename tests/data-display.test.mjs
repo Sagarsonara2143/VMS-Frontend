@@ -100,10 +100,182 @@ test('tenant layout keeps account controls and routed navigation before company 
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/workspace/subscription'] },
     createElement(AuthContext.Provider, { value: { identity: { email: 'member@example.test' } } },
       createElement(TenantLayout))))
-  assert.match(html, /<aside[^>]*>.*Workspace navigation.*<footer>.*Reload companies.*Sign out.*<\/aside>/s)
-  assert.match(html, /<dialog.*Close navigation/s)
-  assert.match(html, /aria-label="Open navigation"/)
+  assert.match(html, /<aside[^>]*>.*Workspace navigation.*Reload companies.*<footer[^>]*>.*Sign out.*<\/aside>/s)
+  assert.doesNotMatch(html, /Close navigation/)
+  assert.match(html, /aria-label="Collapse sidebar"/)
+  assert.match(html, /aria-label="Open navigation"[^>]*aria-controls="[^"]+"[^>]*aria-expanded="false"/)
   assert.match(html, /aria-label="Breadcrumb".*Company workspace.*aria-current="page"[^>]*>Billing/s)
   assert.match(html, /href="\/workspace\/applications"/)
   assert.doesNotMatch(html, /section=roles|section=branches/)
+})
+
+test('shared sidebar highlights nested platform routes and exactly one client section', async () => {
+  const { MemoryRouter } = await import('react-router-dom')
+  const { AppSidebar } = await server.ssrLoadModule('/src/shared/components/layout/AppSidebar.tsx')
+  const { Building2 } = await import('lucide-react')
+  const render = (route, navigation, activePath) => renderToStaticMarkup(
+    createElement(MemoryRouter, { initialEntries: [route] }, createElement(AppSidebar, {
+      collapsed: false, onToggle() {}, email: 'admin@example.test', roleLabel: 'Administrator',
+      isBusy: false, onLogout() {}, navigation, activePath,
+    })))
+  const platform = render('/platform/companies/123', [
+    { path: '/platform/companies', label: 'Companies', icon: Building2 },
+    { path: '/platform/plans', label: 'Plans', icon: Building2 },
+  ])
+  assert.equal((platform.match(/aria-current="page"/g) ?? []).length, 1)
+  const client = render('/workspace?section=branches', [
+    { path: '/workspace', label: 'Overview', icon: Building2 },
+    { path: '/workspace?section=branches', label: 'Branches', icon: Building2 },
+  ], '/workspace?section=branches')
+  assert.equal((client.match(/aria-current="page"/g) ?? []).length, 1)
+  assert.match(client, /aria-current="page"[^>]*href="\/workspace\?section=branches"/)
+})
+
+test('drawer sidebar exposes close navigation and one account sign-out action', async () => {
+  const { MemoryRouter } = await import('react-router-dom')
+  const { AppSidebar } = await server.ssrLoadModule('/src/shared/components/layout/AppSidebar.tsx')
+  const html = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(AppSidebar, {
+    collapsed: false, onToggle() {}, onClose() {}, email: 'member@example.test', roleLabel: 'Company administrator',
+    isBusy: false, onLogout() {}, navigation: [], workspaceLabel: 'Workspace navigation',
+  })))
+  assert.match(html, /aria-label="Close navigation"/)
+  assert.equal((html.match(/aria-label="Sign out"/g) ?? []).length, 1)
+  assert.match(html, /<footer[^>]*>.*member@example.test/s)
+})
+
+test('tenant directory pages provide consistent headings, named search and loading state', async () => {
+  const { MasterPanel } = await server.ssrLoadModule('/src/features/masters/MasterPanel.tsx')
+  const { labels } = await server.ssrLoadModule('/src/features/masters/api.ts')
+  for (const [resource, title] of Object.entries(labels)) {
+    const html = render(MasterPanel, { company: 'company-1', resource, grants: [], description: 'Acme · acme' })
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1)
+    assert.ok(html.includes('>' + title + '</h1>'))
+    assert.match(html, /Acme · acme/)
+    assert.match(html, /role="search"/)
+    assert.ok(html.includes('aria-label="Search ' + title.toLowerCase() + ' by name or code"'))
+    assert.match(html, /role="status"[^>]*>Loading records…/)
+    assert.doesNotMatch(html, /role="dialog"|Add record|Branch access/)
+    assert.doesNotMatch(html, /<button[^>]*>Search<\/button>/)
+  }
+})
+
+test('employee import action follows organization and branch permissions', async () => {
+  const { MasterPanel } = await server.ssrLoadModule('/src/features/masters/MasterPanel.tsx')
+  for (const grants of [['organization.manage'], ['organization.branch']]) {
+    assert.match(render(MasterPanel, { company: 'fixture', resource: 'employees', grants }), /Import CSV/)
+  }
+  assert.doesNotMatch(render(MasterPanel, { company: 'fixture', resource: 'employees', grants: [] }), /Import CSV/)
+  assert.doesNotMatch(render(MasterPanel, { company: 'fixture', resource: 'branches', grants: ['organization.manage'] }), /Import CSV/)
+})
+
+test('employee import summary displays server counts and actionable row errors', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 2, created: 1, rejected: 1,
+    errors: [{ row: 3, errors: { branch_code: ['Choose an assigned branch.'] } }] } })
+  assert.match(html, /1 created · 1 rejected · 2 total/)
+  assert.match(html, /aria-label="Employee import errors"/)
+  assert.match(html, /Choose an assigned branch\./)
+  assert.match(html, /import only those rows/)
+})
+
+test('fully rejected employee imports explain setup requirements and how to retry', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 1, created: 0, rejected: 1,
+    errors: [{ row: 2, errors: { branch_code: ['Unavailable'], department_code: ['Unavailable'], designation_code: ['Unavailable'] } }] } })
+  assert.match(html, /No employees were created/)
+  assert.match(html, /Import corrected CSV/)
+  assert.match(html, /Create an active branch/)
+  assert.match(html, /Create an active department inside that branch/)
+  assert.match(html, /Create an active designation/)
+})
+
+test('result action is an enabled button callback rather than another import submission', async () => {
+  const { FormActions } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+  let resets = 0
+  const props = { submitLabel: 'Import corrected CSV', onPrimaryAction: () => { resets++ }, onCancel() {} }
+  const html = render(FormActions, props)
+  assert.match(html, /Import corrected CSV/)
+  assert.doesNotMatch(html, /type="submit"|disabled=""/)
+  FormActions(props).props.children.at(-1).props.onClick()
+  assert.equal(resets, 1)
+})
+
+test('shared file uploader provides browse, replace, remove and inline error controls', async () => {
+  const { FileUploader } = await server.ssrLoadModule('/src/shared/components/forms/FileUploader.tsx')
+  const props = { id: 'employee-file', label: 'Employee CSV file', accept: '.csv', maxBytes: 262144, onFilesChange() {} }
+  const empty = render(FileUploader, { ...props, files: [] })
+  assert.match(empty, /Drag and drop your file here/)
+  assert.match(empty, /Choose file/)
+  const selected = render(FileUploader, { ...props, files: [new File(['fixture'], 'employees.csv')], error: 'Missing columns: code.' })
+  assert.match(selected, /Replace file/)
+  assert.match(selected, /aria-label="Remove employees.csv"/)
+  assert.match(selected, /aria-describedby="employee-file-error"/)
+  assert.match(selected, /role="alert"[^>]*>Missing columns: code\./)
+  assert.doesNotMatch(selected, /Uploaded/)
+})
+
+test('shared search has no submit button and explains single-character searches', async () => {
+  const { SearchForm } = await server.ssrLoadModule('/src/shared/components/forms/SearchForm.tsx')
+  const html = render(SearchForm, { value: 'a', appliedValue: '', onValueChange() {}, onSearch() {}, 'aria-label': 'Search records' })
+  assert.match(html, /role="search"/)
+  assert.match(html, /aria-label="Search records"/)
+  assert.match(html, /Type another character or press Enter to search/)
+  assert.doesNotMatch(html, /<button/)
+})
+
+test('shared form actions disable cancel and submit while saving', async () => {
+  const { FormActions } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+  const html = render(FormActions, { busy: true, submitLabel: 'Save record', onCancel() {} })
+  assert.match(html, /type="button"[^>]*disabled=""/)
+  assert.match(html, /type="submit"[^>]*disabled=""/)
+  assert.match(html, /Saving…/)
+  const ready = render(FormActions, { submitLabel: 'Send invitation', onCancel() {} })
+  assert.match(ready, /Send invitation/)
+  assert.doesNotMatch(ready, /disabled=""/)
+})
+
+test('shared form fields preserve native checkbox values and validation associations', async () => {
+  const { FormFields, FormCheckbox } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+  const { TextField } = await server.ssrLoadModule('/src/shared/components/forms/TextField.tsx')
+  const html = render(FormFields, { disabled: true, children: [
+    createElement(FormCheckbox, { key: 'active', name: 'is_active', label: 'Active', defaultChecked: true }),
+    createElement(TextField, { key: 'name', id: 'record-name', name: 'name', label: 'Name', error: 'Name is required.' }),
+  ] })
+  assert.match(html, /<fieldset[^>]*disabled=""/)
+  assert.match(html, /name="is_active"[^>]*checked=""/)
+  assert.match(html, /aria-describedby="record-name-error"/)
+  assert.match(html, /id="record-name-error"[^>]*>Name is required\./)
+})
+
+test('tenant billing page uses a page heading and the shared card presentation', async () => {
+  const { SubscriptionPage } = await server.ssrLoadModule('/src/features/billing/pages/SubscriptionPage.tsx')
+  const html = render(SubscriptionPage, {})
+  assert.match(html, /<h1[^>]*>Subscription and billing<\/h1>/)
+  assert.match(html, /data-slot="card"/)
+  assert.match(html, /Customer portal/)
+})
+
+test('shared company metrics retain total counts, selected filters and disabled actions', async () => {
+  const { CompanySummary } = await server.ssrLoadModule('/src/features/platform/components/CompanySummary.tsx')
+  const selected = []
+  const props = { totals: { active: 12, pending: 3, suspended: 1, closed: 0 }, status: 'active', disabled: false, select: value => selected.push(value) }
+  const html = render(CompanySummary, props)
+  assert.equal((html.match(/<button\b/g) ?? []).length, 5)
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1)
+  assert.match(html, />16<\/strong>/)
+  const cards = CompanySummary(props).props.children
+  cards.find(card => card.props.label === 'Active clients').props.onClick()
+  cards.find(card => card.props.label === 'Onboarding').props.onClick()
+  assert.deepEqual(selected, ['', 'pending'])
+  assert.equal((render(CompanySummary, { ...props, disabled: true }).match(/disabled=""/g) ?? []).length, 5)
+})
+
+test('shared status badges expose labels and copy chips have named controls and live feedback', async () => {
+  const { StatusBadge } = await server.ssrLoadModule('/src/shared/components/data-display/StatusBadge.tsx')
+  const { CopyChip } = await server.ssrLoadModule('/src/shared/components/data-display/CopyChip.tsx')
+  assert.match(render(StatusBadge, { tone: 'active', label: 'Validated' }), /data-status="active"[^>]*>.*Validated/s)
+  const html = render(CopyChip, { value: 'acme', label: 'company code' })
+  assert.match(html, /aria-label="Copy company code"/)
+  assert.match(html, /role="status"/)
+  assert.match(html, />acme<\/span>/)
 })

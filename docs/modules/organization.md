@@ -12,6 +12,8 @@ Maintains branches, departments, designations, employees and gates for the selec
 |---|---|
 | `masters/api.ts` | Resource labels, list, save and branch access requests |
 | `masters/MasterPanel.tsx` | One screen for all five resources |
+| `masters/EmployeeImportDialog.tsx`, `EmployeeImportDirectory.tsx` | CSV import form, results and available codes |
+| `masters/employeeImport.ts` | Import limits, request, result validation and template |
 | `masters/constants/master.constants.ts` | Branch, employment and gate options |
 | `roles/access.ts` | Permission codes, `can`, `canAssign` and role requests |
 | `roles/RolePanel.tsx` | Role list, creation, grant and revoke |
@@ -24,11 +26,12 @@ All are under `tenants/{company}/`.
 |---|---|
 | GET, POST `{resource}/` and PATCH `{resource}/{id}/` | `list`, `save` |
 | POST `branches/{id}/access/` | `setAccess` |
+| POST `employees/import/` | `importEmployees` |
 | GET `permissions/` | `loadPermissions` |
 | GET, POST `roles/` | `loadRoles`, `createRole` |
 | POST `roles/{id}/grant/`, `roles/{id}/revoke/` | `assign` |
 
-Contracts: [organization](../../../VMS-Backend/docs/contracts/masters.md), [roles](../../../VMS-Backend/docs/contracts/roles.md).
+Contracts: [organization](../../../VMS-Backend/docs/contracts/masters.md), [employee import](../../../VMS-Backend/docs/contracts/employee-import.md), [roles](../../../VMS-Backend/docs/contracts/roles.md).
 
 ## Permissions
 
@@ -45,10 +48,11 @@ Contracts: [organization](../../../VMS-Backend/docs/contracts/masters.md), [role
 - An unknown permission code fails validation and blocks the workspace. Add a new code to `capabilities` before the backend returns it.
 - `loadPermissions` rejects a response for another company.
 - Grant and revoke options are shared by both features in `src/shared/constants/access.constants.ts`.
-- Record lookups show the first 25 matches. If the saved record is not among them, it appears as "Current selection" so that an edit keeps it.
+- Record lookups load all active records. If the saved record is not among them, it appears as "Current selection" so that an edit keeps it.
+- Import is never retried automatically. The server decides what is valid, and the file formats named in the dialog must match the contract.
 - Records are deactivated, not deleted.
 - `CompanyWorkspace` must render `MasterPanel` exactly once. This was [BUG-003](../testing/bug-register.md).
 
 ## Tests
 
-`tests/masters.test.mjs`, `tests/roles.test.mjs`
+`tests/masters.test.mjs`, `tests/employee-import.test.mjs`, `tests/file-upload.test.mjs`, `tests/roles.test.mjs`

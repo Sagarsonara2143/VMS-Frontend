@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 // Architecture rules from ai_coding_rules.md §4, §12 and §16.
 const API_CLIENT = 'src/shared/services/api/client.ts'
-const SIDEBAR_STATE = 'src/layouts/PlatformLayout.tsx'
+const SIDEBAR_STATE = 'src/shared/components/layout/WorkspaceShell.tsx'
 const browserStorage = ['localStorage', 'sessionStorage'].map((name) => ({
   name,
   message: 'Keep session and tenant data in memory. See docs/modules/app-shell.md.',

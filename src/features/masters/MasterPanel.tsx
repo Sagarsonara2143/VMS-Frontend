@@ -1,9 +1,13 @@
-import { SearchInput } from '@/shared/components/forms/SearchInput'
-import { Pagination } from '@/shared/components/data-display/Pagination'
-import { Plus } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { FormSelect } from '@/shared/components/forms/FormSelect'
+import { SearchForm } from '@/shared/components/forms/SearchForm'
 import { SelectField } from '@/shared/components/forms/SelectField'
+import { Pagination } from '@/shared/components/data-display/Pagination'
+import { Pencil } from 'lucide-react'
+import { PageHeader } from '@/shared/components/PageHeader'
+import { PageActions } from '@/shared/components/PageActions'
+import { DataTable, type DataColumn } from '@/shared/components/data-display/DataTable'
+import { StatusBadge } from '@/shared/components/data-display/StatusBadge'
+import { FormDialog, FormFields, FormActions, FormCheckbox } from '@/shared/components/forms/FormDialog'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
@@ -14,7 +18,8 @@ import {
   GATE_DIRECTION_OPTIONS,
   GATE_KIND_OPTIONS,
 } from './constants/master.constants'
-import { labels, list, save, setAccess, type Resource, type Row } from './api'
+import { labels, list, listOptions, save, setAccess, type Resource, type Row } from './api'
+import { EmployeeImportDialog } from './EmployeeImportDialog'
 
 type Props = { company: string; grants: string[] }
 type Page = Awaited<ReturnType<typeof list>>
@@ -34,85 +39,39 @@ function Lookup({
   branch?: string
   change?: (id: string) => void
 }) {
-  const [page, setPage] = useState<Page | null>(null)
-  const [search, setSearch] = useState('')
+  const [rows, setRows] = useState<Row[] | null>(null)
   const [value, setValue] = useState(initial ?? '')
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
-    const timer = setTimeout(() => {
-      list(company, resource, 1, search, controller.signal, true, branch).then(
-        (result) => {
-          if (!controller.signal.aborted) setPage(result)
-        },
-        () => {
-          if (!controller.signal.aborted) setFailed(true)
-        },
-      )
-    }, 200)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [company, resource, search, branch])
+    listOptions(company, resource, controller.signal, branch).then(
+      result => { if (!controller.signal.aborted) setRows(result) },
+      () => { if (!controller.signal.aborted) setFailed(true) },
+    )
+    return () => controller.abort()
+  }, [company, resource, branch])
 
-  const options = page?.results.map((row) => ({ value: row.id, label: row.name + ' · ' + row.code })) ?? []
-  if (value && !options.some((option) => option.value === value)) {
-    options.unshift({ value, label: 'Current selection' })
-  }
-  const placeholder = failed ? 'Unavailable' : !page ? 'Loading…' : options.length ? 'Choose a record' : 'No matching records'
+  const options = rows?.map(row => ({ value: row.id, label: row.name + ' · ' + row.code })) ?? []
+  if (value && !options.some(option => option.value === value)) options.unshift({ value, label: 'Current selection' })
 
-  return (
-    <div className="space-y-2">
-      <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
-        Find {labels[resource].toLowerCase()}
-        <SearchInput
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setValue('')
-            change?.('')
-            setFailed(false)
-            setPage(null)
-          }}
-        />
-      </label>
-      {/* Stays enabled while loading. A disabled field would be left out of the submitted form. */}
-      <FormSelect
-        label={labels[resource]}
-        name={name}
-        value={value}
-        required
-        placeholder={placeholder}
-        options={options}
-        onValueChange={(next) => {
-          setValue(next)
-          change?.(next)
-        }}
-        className="border-border bg-background shadow-xs"
-      />
-      {page?.next && (
-        <small className="block text-xs text-muted-foreground">
-          Search by code to narrow the first 25 matches.
-        </small>
-      )}
-    </div>
-  )
+  return <div className="grid min-w-0 gap-2">
+    {/* Stays enabled while loading. A disabled field would be left out of the submitted form. */}
+    <SelectField label={labels[resource]} name={name} value={value} required options={options}
+      placeholder={failed ? 'Unavailable' : !rows ? 'Loading…' : options.length ? 'Choose a record' : 'No active records'}
+      onValueChange={next => { setValue(next); change?.(next) }} />
+    {failed && <span role="alert" className="text-xs text-destructive">Records unavailable. Close and reopen the form to retry.</span>}
+  </div>
 }
 
 function Editor({
   company,
   resource,
   row,
-  busy,
-  submit,
 }: {
   company: string
   resource: Resource
   row: Row | null
-  busy: boolean
-  submit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   const [branch, setBranch] = useState(String(row?.branch_id ?? ''))
   function field(name: string, label: string, length: number, type = 'text') {
@@ -136,9 +95,8 @@ function Editor({
   }
 
   return (
-    <form onSubmit={submit} className="pt-2">
-      <fieldset disabled={busy} className="m-0 grid gap-4 border-0 p-0">
-        <legend className="pb-1 text-base font-semibold text-foreground">
+    <>
+        <legend className="sr-only">
           {row ? 'Edit record' : 'New record'}
         </legend>
         {field('name', resource === 'employees' ? 'Full name' : 'Name', 150)}
@@ -169,10 +127,7 @@ function Editor({
             {field('email', 'Work email', 254, 'email')}
             {field('mobile', 'Mobile', 32, 'tel')}
             {choice('status', 'Employment status', EMPLOYMENT_STATUS_OPTIONS)}
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-              <input type="checkbox" name="is_host" defaultChecked={Boolean(row?.is_host)} className="size-4 accent-primary" />
-              Visitor host
-            </label>
+            <FormCheckbox name="is_host" label="Visitor host" defaultChecked={Boolean(row?.is_host)} />
           </>
         )}
         {resource === 'gates' && (
@@ -181,26 +136,17 @@ function Editor({
             {choice('direction', 'Direction', GATE_DIRECTION_OPTIONS)}
           </>
         )}
-        <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
-          <input type="checkbox" name="is_active" defaultChecked={row?.is_active ?? true} className="size-4 accent-primary" />
-          Active
-        </label>
-        <Button
-          type="submit"
-          disabled={busy}
-          variant="primaryAction"
-        >
-          Save
-        </Button>
-      </fieldset>
-    </form>
+        <FormCheckbox name="is_active" label="Active" defaultChecked={row?.is_active ?? true} />
+    </>
   )
 }
 
-export function MasterPanel({ company, grants, resource }: Props & { resource: Resource }) {
+export function MasterPanel({ company, grants, resource, description }: Props & { resource: Resource; description?: string }) {
   const [query, setQuery] = useState({ page: 1, search: '' })
+  const [draft, setDraft] = useState('')
   const [rows, setRows] = useState<Page | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>()
+  const [importOpen, setImportOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const write = useRef<AbortController | null>(null)
@@ -271,100 +217,53 @@ export function MasterPanel({ company, grants, resource }: Props & { resource: R
     }
   }
 
-  return (
-    <div className="space-y-4">
-      {notice && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {notice}
-        </p>
-      )}
-      {editing !== undefined ? (
-        <>
-          <Editor company={company} resource={resource} row={editing} busy={busy} submit={submit} />
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => setEditing(undefined)}
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-          >
-            Cancel
-          </button>
-        </>
-      ) : (
-        <div className="space-y-4">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault()
-              load(1, String(new FormData(event.currentTarget).get('search')).trim())
-            }}
-            className="flex flex-wrap items-end gap-3"
-          >
-            <label className="grid min-w-0 flex-1 gap-2 text-sm font-semibold">
-              Find by name or code
-              <SearchInput id="master-search" name="search" maxLength={100} />
-            </label>
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-11 text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-            >
-              Search
-            </button>
-          </form>
+  const columns: DataColumn<Row>[] = [
+    { label: 'Name', render: row => <span className="font-semibold text-foreground">{row.name}</span> },
+    { label: 'Code', render: row => <span className="text-muted-foreground">{row.code}</span> },
+    { label: 'Status', render: row => <StatusBadge tone={row.is_active ? 'active' : 'closed'} label={row.is_active ? 'Active' : 'Inactive'} /> },
+    ...(resource === 'employees' ? [{ label: 'Visitor host', render: (row: Row) => row.is_host ? 'Yes' : 'No' }] : []),
+    ...(editable ? [{ label: 'Actions', align: 'right' as const, render: (row: Row) =>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setEditing(row)} aria-label={'Edit ' + row.name}>
+        <Pencil aria-hidden="true" />Edit
+      </Button> }] : []),
+  ]
 
-          {rows && editable && (
-            <Button type="button" variant="primaryAction" disabled={busy} onClick={() => setEditing(null)}>
-              <Plus aria-hidden="true" className="size-4" />
-              Add record
-            </Button>
-          )}
-          {!rows && !notice && <p className="text-sm text-muted-foreground">Loading…</p>}
-          {rows && !rows.results.length && <p className="text-sm text-muted-foreground">No matching records.</p>}
-
-          {rows?.results.map((row) => (
-            <article key={row.id} className="space-y-2 break-words border-t border-border py-3">
-              <strong className="text-sm font-semibold text-foreground">
-                {row.name} · {row.code}
-              </strong>
-              <p className="text-sm text-muted-foreground">
-                {row.is_active ? 'Active' : 'Inactive'} {row.is_host && '· Host'}
-              </p>
-              {editable && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setEditing(row)}
-                  className="text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-50"
-                >
-                  Edit
-                </button>
-              )}
-              {admin && resource === 'branches' && grants.includes('roles.assign') && (
-                <details className="pt-1">
-                  <summary className="cursor-pointer text-sm font-semibold text-primary">Branch access</summary>
-                  <form onSubmit={(event) => submit(event, row)} className="pt-3">
-                    <fieldset disabled={busy} className="m-0 grid gap-3 border-0 p-0">
-                      <TextField id={'branch-' + row.id} name="email" label="Member email" type="email" required />
-                      <SelectField name="action" label="Access change" placeholder="Choose action" required
-                        defaultValue="" options={ACCESS_ACTION_OPTIONS} />
-                      <Button
-                        type="submit"
-                        disabled={busy}
-                        variant="primaryAction"
-                      >
-                        Apply
-                      </Button>
-                    </fieldset>
-                  </form>
-                </details>
-              )}
-            </article>
-          ))}
-
-          <Pagination label="Record pages" currentPage={query.page} onPageChange={load}
-            hasPrevious={!!rows?.previous} hasNext={!!rows?.next} disabled={busy} />
-        </div>
-      )}
+  return <div className="@container min-w-0 space-y-4">
+    <PageHeader title={labels[resource]} description={description ?? 'Manage your organization directory and access.'}
+      actions={<PageActions
+        importCsv={resource === 'employees' && (admin || grants.includes('organization.branch'))
+          ? { disabled: busy || editing !== undefined, onClick: () => setImportOpen(true) } : undefined}
+        primary={editable && rows ? { label: 'Add record', disabled: busy || importOpen, onClick: () => setEditing(null) } : undefined} />} />
+    <div className="flex flex-wrap items-center gap-2">
+      <SearchForm id="master-search" name="search" maxLength={100} disabled={busy || editing !== undefined || importOpen}
+        value={draft} appliedValue={query.search} onValueChange={setDraft} onSearch={term => load(1, term)}
+        aria-label={'Search ' + labels[resource].toLowerCase() + ' by name or code'} placeholder="Search by name or code" />
     </div>
-  )
+    {notice && <p role="status" className="text-sm text-muted-foreground">{notice}</p>}
+    {!rows && !notice && <p role="status" className="rounded-lg border bg-card p-6 text-center text-sm">Loading records…</p>}
+    {rows && <DataTable label={labels[resource]} rows={rows.results} rowKey={row => row.id} columns={columns}
+      empty="No matching records."
+      details={admin && resource === 'branches' && grants.includes('roles.assign') ? row => (
+        <details className="pt-1">
+          <summary className="cursor-pointer text-sm font-semibold text-primary">Branch access</summary>
+          <form onSubmit={event => submit(event, row)} className="pt-3">
+            <FormFields disabled={busy}>
+              <TextField id={'branch-' + row.id} name="email" label="Member email" type="email" required />
+              <SelectField name="action" label="Access change" required defaultValue="" placeholder="Choose action"
+                options={ACCESS_ACTION_OPTIONS} />
+              <FormActions busy={busy} submitLabel="Apply" />
+            </FormFields>
+          </form>
+        </details>
+      ) : undefined}
+      footer={<Pagination label="Record pages" currentPage={query.page} onPageChange={load}
+        hasPrevious={!!rows.previous} hasNext={!!rows.next} disabled={busy} />} />}
+    <FormDialog open={editing !== undefined} onOpenChange={open => { if (!open) setEditing(undefined) }}
+      title={editing ? 'Edit record' : 'Add record'} description={labels[resource] + ' · Complete the record details below.'}
+      busy={busy} error={notice && notice !== 'Changes saved.' ? notice : undefined}
+      onSubmit={submit} submitLabel="Save record">
+      {editing !== undefined && <Editor key={editing?.id ?? 'new'} company={company} resource={resource} row={editing} />}
+    </FormDialog>
+    {importOpen && <EmployeeImportDialog company={company} close={() => setImportOpen(false)} imported={() => load(1)} />}
+  </div>
 }

@@ -22,7 +22,7 @@ Do not create empty placeholder directories.
 3. Add its label to `src/app/routes/breadcrumbs.ts` and, if it belongs in a menu, to `src/config/navigation/`.
 4. Keep route config files free of inline React components (keep `react-refresh/only-export-components` clean).
 5. Wrap protected routes with `ProtectedRoute` and role/permission-restricted routes with `PermissionGuard`.
-6. Validate any redirect/return-to URL as a safe internal path (`startsWith('/') && !startsWith('//')`).
+6. Use `postLoginDestination` in `src/features/auth/navigation.ts` for a page to open after sign-in. It accepts only safe internal paths for the account type.
 
 ## 3. Shared UI & shadcn/ui
 
