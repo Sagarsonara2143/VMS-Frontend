@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { Link, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Building2, Contact, DoorOpen, LogOut, Menu, Network, RefreshCw, ShieldCheck, Users, X } from 'lucide-react'
+import { useEffect } from 'react'
+import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Building2, Contact, DoorOpen, Network, RefreshCw, ShieldCheck, Users } from 'lucide-react'
 import { tenantNavigation } from '@/config/navigation/tenant.navigation'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { labels } from '@/features/masters/api'
@@ -9,9 +9,7 @@ import { useTenant } from '@/features/tenants/context'
 import { sections } from '@/features/tenants/dashboard'
 import { useWorkspace } from '@/features/tenants/useWorkspace'
 import { ConnectionStatus } from '@/shared/components/feedback/ConnectionStatus'
-import { AppLayout } from '@/shared/components/layout/AppLayout'
-import { AppHeader } from '@/shared/components/layout/AppHeader'
-import '@/features/tenants/workspace.css'
+import { WorkspaceShell } from '@/shared/components/layout/WorkspaceShell'
 
 const icons = { branches: Building2, departments: Network, designations: Contact, employees: Users, gates: DoorOpen }
 
@@ -31,7 +29,6 @@ function WorkspaceLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
-  const drawer = useRef<HTMLDialogElement>(null)
   const workspace = useWorkspace(selected?.id, params.get('section'))
   const { screen, data, grants, refresh } = workspace
   const [home, ...accountLinks] = tenantNavigation
@@ -47,63 +44,36 @@ function WorkspaceLayout() {
   useEffect(() => {
     document.title = current.label + ' · VMS'
     window.scrollTo(0, 0)
-    drawer.current?.close()
     return () => { document.title = 'VMS · Sign in' }
   }, [current.label])
 
   function reloadCompanies() {
-    drawer.current?.close()
     choose('')
     navigate(home.path)
   }
 
   async function signOut() {
-    drawer.current?.close()
     await logout()
     navigate('/login', { replace: true })
   }
 
-  const navigation = <div className="company-rail">
-    <div className="company-brand">
-      <img src="/vms.svg" width="36" height="36" alt="" />VMS
-      <button className="ml-auto lg:hidden" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X /></button>
-    </div>
-    <nav aria-label="Workspace navigation">
-      <small>Workspace</small>
-      {links.map(({ path, label, icon: Icon }) =>
-        <Link key={path} to={path} aria-current={current.path === path ? 'page' : undefined}
-          onClick={event => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-            drawer.current?.close()
-            if (path === home.path && selected) refresh()
-          }}>
-          <Icon size={18} aria-hidden />{label}
-        </Link>)}
-    </nav>
-    <footer>
-      <div className="company-account">
-        <span aria-hidden>{email.charAt(0).toUpperCase()}</span>
-        <div className="min-w-0">
-          <strong>{data?.is_company_admin ? 'Company administrator' : 'My account'}</strong>
-          <p className="truncate" title={email}>{email}</p>
-        </div>
-      </div>
-      <button onClick={reloadCompanies}><RefreshCw size={17} />Reload companies</button>
-      <button disabled={isBusy} onClick={signOut}><LogOut size={17} />Sign out</button>
-    </footer>
-  </div>
-
-  return <AppLayout collapsed={false}
-    sidebar={<>
-      <aside className="sticky top-0 hidden h-svh lg:block">{navigation}</aside>
-      <dialog className="company-drawer" ref={drawer} aria-label="Company workspace">{navigation}</dialog>
-    </>}
-    header={<AppHeader
-      leading={<button className="rounded-md p-2 hover:bg-muted lg:hidden" aria-label="Open navigation"
-        aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={21} /></button>}
-      breadcrumbs={[{ label: 'Company workspace', path: home.path }, { label: current.label }]}
-      actions={<ConnectionStatus className="max-w-[36vw] wrap-anywhere" />} />}>
+  return <WorkspaceShell
+    storageKey="vms-tenant-sidebar-collapsed"
+    email={email}
+    roleLabel={data?.is_company_admin ? 'Company administrator' : 'My account'}
+    workspaceLabel="Workspace navigation"
+    isBusy={isBusy}
+    onLogout={signOut}
+    navigation={links}
+    activePath={current.path}
+    onNavigate={path => { if (path === home.path && selected) refresh() }}
+    navigationActions={<button type="button" onClick={reloadCompanies} aria-label="Reload companies" title="Reload companies"
+      className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-emerald-50/75 hover:bg-white/8 hover:text-white">
+      <RefreshCw className="size-4.5 shrink-0" aria-hidden="true" /><span data-action-label>Reload companies</span>
+    </button>}
+    breadcrumbs={[{ label: 'Company workspace', path: home.path }, { label: current.label }]}
+    headerActions={<ConnectionStatus className="max-w-[36vw] wrap-anywhere" />}>
     {logoutFailed && <p role="alert" className="rounded-lg bg-(--alert-bg) px-4 py-3 text-sm text-destructive">{message}</p>}
     <Outlet context={workspace} />
-  </AppLayout>
+  </WorkspaceShell>
 }

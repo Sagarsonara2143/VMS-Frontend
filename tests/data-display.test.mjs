@@ -84,10 +84,102 @@ test('tenant layout keeps account controls and routed navigation before company 
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/workspace/subscription'] },
     createElement(AuthContext.Provider, { value: { identity: { email: 'member@example.test' } } },
       createElement(TenantLayout))))
-  assert.match(html, /<aside[^>]*>.*Workspace navigation.*<footer>.*Reload companies.*Sign out.*<\/aside>/s)
-  assert.match(html, /<dialog.*Close navigation/s)
-  assert.match(html, /aria-label="Open navigation"/)
+  assert.match(html, /<aside[^>]*>.*Workspace navigation.*Reload companies.*<footer[^>]*>.*Sign out.*<\/aside>/s)
+  assert.doesNotMatch(html, /Close navigation/)
+  assert.match(html, /aria-label="Collapse sidebar"/)
+  assert.match(html, /aria-label="Open navigation"[^>]*aria-controls="[^"]+"[^>]*aria-expanded="false"/)
   assert.match(html, /aria-label="Breadcrumb".*Company workspace.*aria-current="page"[^>]*>Billing/s)
   assert.match(html, /href="\/workspace\/applications"/)
   assert.doesNotMatch(html, /section=roles|section=branches/)
+})
+
+test('shared sidebar highlights nested platform routes and exactly one client section', async () => {
+  const { MemoryRouter } = await import('react-router-dom')
+  const { AppSidebar } = await server.ssrLoadModule('/src/shared/components/layout/AppSidebar.tsx')
+  const { Building2 } = await import('lucide-react')
+  const render = (route, navigation, activePath) => renderToStaticMarkup(
+    createElement(MemoryRouter, { initialEntries: [route] }, createElement(AppSidebar, {
+      collapsed: false, onToggle() {}, email: 'admin@example.test', roleLabel: 'Administrator',
+      isBusy: false, onLogout() {}, navigation, activePath,
+    })))
+  const platform = render('/platform/companies/123', [
+    { path: '/platform/companies', label: 'Companies', icon: Building2 },
+    { path: '/platform/plans', label: 'Plans', icon: Building2 },
+  ])
+  assert.equal((platform.match(/aria-current="page"/g) ?? []).length, 1)
+  const client = render('/workspace?section=branches', [
+    { path: '/workspace', label: 'Overview', icon: Building2 },
+    { path: '/workspace?section=branches', label: 'Branches', icon: Building2 },
+  ], '/workspace?section=branches')
+  assert.equal((client.match(/aria-current="page"/g) ?? []).length, 1)
+  assert.match(client, /aria-current="page"[^>]*href="\/workspace\?section=branches"/)
+})
+
+test('drawer sidebar exposes close navigation and one account sign-out action', async () => {
+  const { MemoryRouter } = await import('react-router-dom')
+  const { AppSidebar } = await server.ssrLoadModule('/src/shared/components/layout/AppSidebar.tsx')
+  const html = renderToStaticMarkup(createElement(MemoryRouter, {}, createElement(AppSidebar, {
+    collapsed: false, onToggle() {}, onClose() {}, email: 'member@example.test', roleLabel: 'Company administrator',
+    isBusy: false, onLogout() {}, navigation: [], workspaceLabel: 'Workspace navigation',
+  })))
+  assert.match(html, /aria-label="Close navigation"/)
+  assert.equal((html.match(/aria-label="Sign out"/g) ?? []).length, 1)
+  assert.match(html, /<footer[^>]*>.*member@example.test/s)
+})
+
+test('tenant directory pages provide consistent headings, named search and loading state', async () => {
+  const { MasterPanel } = await server.ssrLoadModule('/src/features/masters/MasterPanel.tsx')
+  const { labels } = await server.ssrLoadModule('/src/features/masters/api.ts')
+  for (const [resource, title] of Object.entries(labels)) {
+    const html = render(MasterPanel, { company: 'company-1', resource, grants: [], description: 'Acme · acme' })
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1)
+    assert.ok(html.includes('>' + title + '</h1>'))
+    assert.match(html, /Acme · acme/)
+    assert.match(html, /role="search"/)
+    assert.ok(html.includes('aria-label="Search ' + title.toLowerCase() + ' by name or code"'))
+    assert.match(html, /role="status"[^>]*>Loading records…/)
+    assert.doesNotMatch(html, /role="dialog"|Add record|Branch access/)
+    assert.doesNotMatch(html, /<button[^>]*>Search<\/button>/)
+  }
+})
+
+test('shared search has no submit button and explains single-character searches', async () => {
+  const { SearchForm } = await server.ssrLoadModule('/src/shared/components/forms/SearchForm.tsx')
+  const html = render(SearchForm, { value: 'a', appliedValue: '', onValueChange() {}, onSearch() {}, 'aria-label': 'Search records' })
+  assert.match(html, /role="search"/)
+  assert.match(html, /aria-label="Search records"/)
+  assert.match(html, /Type another character or press Enter to search/)
+  assert.doesNotMatch(html, /<button/)
+})
+
+test('shared form actions disable cancel and submit while saving', async () => {
+  const { FormActions } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+  const html = render(FormActions, { busy: true, submitLabel: 'Save record', onCancel() {} })
+  assert.match(html, /type="button"[^>]*disabled=""/)
+  assert.match(html, /type="submit"[^>]*disabled=""/)
+  assert.match(html, /Saving…/)
+  const ready = render(FormActions, { submitLabel: 'Send invitation', onCancel() {} })
+  assert.match(ready, /Send invitation/)
+  assert.doesNotMatch(ready, /disabled=""/)
+})
+
+test('shared form fields preserve native checkbox values and validation associations', async () => {
+  const { FormFields, FormCheckbox } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+  const { TextField } = await server.ssrLoadModule('/src/shared/components/forms/TextField.tsx')
+  const html = render(FormFields, { disabled: true, children: [
+    createElement(FormCheckbox, { key: 'active', name: 'is_active', label: 'Active', defaultChecked: true }),
+    createElement(TextField, { key: 'name', id: 'record-name', name: 'name', label: 'Name', error: 'Name is required.' }),
+  ] })
+  assert.match(html, /<fieldset[^>]*disabled=""/)
+  assert.match(html, /name="is_active"[^>]*checked=""/)
+  assert.match(html, /aria-describedby="record-name-error"/)
+  assert.match(html, /id="record-name-error"[^>]*>Name is required\./)
+})
+
+test('tenant billing page uses a page heading and the shared card presentation', async () => {
+  const { SubscriptionPage } = await server.ssrLoadModule('/src/features/billing/pages/SubscriptionPage.tsx')
+  const html = render(SubscriptionPage, {})
+  assert.match(html, /<h1[^>]*>Subscription and billing<\/h1>/)
+  assert.match(html, /data-slot="card"/)
+  assert.match(html, /Customer portal/)
 })

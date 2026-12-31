@@ -33,6 +33,19 @@ export function list(company: string, resource: Resource, page: number, search: 
       'previous' in value && (value.previous === null || typeof value.previous === 'string'), signal)
 }
 
+export async function listOptions(company: string, resource: Resource, signal: AbortSignal, branch?: string) {
+  const rows: Row[] = []
+  let number = 1
+  while (true) {
+    signal.throwIfAborted()
+    const page = await list(company, resource, number, '', signal, true, branch)
+    rows.push(...page.results)
+    if (!page.next) return rows
+    if (!page.results.length) throw new Error('Invalid lookup page.')
+    number += 1
+  }
+}
+
 export function save(company: string, resource: Resource, id: string | undefined,
   fields: Record<string, unknown>, signal: AbortSignal) {
   const url = path(company, resource) + (id ? encodeURIComponent(id) + '/' : '')

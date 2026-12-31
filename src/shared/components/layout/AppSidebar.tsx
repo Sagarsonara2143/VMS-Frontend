@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, LogOut } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react'
+import { Link, matchPath, useLocation } from 'react-router-dom'
 import { cn } from '@/shared/utils/cn'
 import type { NavigationItem } from '@/shared/types/layout.types'
 
@@ -13,6 +13,10 @@ type Props = {
   onLogout: () => void
   navigation: readonly NavigationItem[]
   navigationActions?: ReactNode
+  workspaceLabel?: string
+  activePath?: string
+  onNavigate?: (path: string) => void
+  onClose?: () => void
 }
 function VmsMark() {
   return (
@@ -54,9 +58,13 @@ function SidebarTooltip({ label, show }: { label: string; show: boolean }) {
 }
 
 
-export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLogout, navigation, navigationActions }: Props) {
+export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLogout, navigation, navigationActions, workspaceLabel = 'Platform', activePath, onNavigate, onClose }: Props) {
+  const { pathname } = useLocation()
+  const isActive = (path: string, end?: boolean) => activePath !== undefined
+    ? activePath === path
+    : !!matchPath({ path, end: end ?? false }, pathname)
   return (
-      <aside className="relative z-20 flex flex-col bg-[#0b362c] text-white lg:sticky lg:top-0 lg:h-svh">
+      <aside className="relative z-20 flex h-full min-h-0 flex-col bg-[#0b362c] text-white lg:sticky lg:top-0 lg:h-svh">
         {/* Centered Edge Toggle */}
         <button
           type="button"
@@ -70,7 +78,7 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
         {/* Brand */}
         <div
           className={cn(
-            'flex h-[68px] items-center justify-between gap-3 border-b border-white/10 px-4',
+            'flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4',
             collapsed && 'lg:justify-center lg:px-0',
           )}
         >
@@ -84,42 +92,35 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
             </div>
           </div>
 
-          {/* Mobile Logout */}
-          <button
+          {onClose && <button
             type="button"
-            aria-label="Sign out"
-            disabled={isBusy}
-            onClick={onLogout}
+            aria-label="Close navigation"
+            onClick={onClose}
             className="rounded-lg p-2 text-emerald-100/80 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-50 lg:hidden"
           >
-            <LogOut className="size-4" aria-hidden="true" />
-          </button>
+            <X className="size-4" aria-hidden="true" />
+          </button>}
         </div>
 
         {/* Navigation */}
         <nav
-          aria-label="Platform"
-          className="flex items-center gap-1.5 overflow-x-auto px-3 py-2.5 lg:flex-col lg:items-stretch lg:overflow-visible lg:px-3 lg:pt-5"
+          aria-label={workspaceLabel}
+          className="flex min-h-0 flex-1 flex-col items-stretch gap-1.5 overflow-y-auto px-3 py-5 lg:overflow-visible"
         >
-          <span
-            className={cn(
-              'mb-1 hidden px-3 text-[11px] font-semibold tracking-wider text-emerald-100/55 uppercase lg:block',
-              collapsed && 'lg:hidden',
-            )}
-          >
-            Platform
-          </span>
-
-          {navigation.map(({ path, label, icon: Icon }) => (
+          {navigation.map(({ path, label, icon: Icon, end }) => (
             <div key={path} className="group/nav relative shrink-0 lg:shrink">
-              <NavLink
+              <Link
                 to={path}
+                aria-current={isActive(path, end) ? 'page' : undefined}
+                onClick={event => {
+                  if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) onNavigate?.(path)
+                }}
                 aria-label={collapsed ? label : undefined}
-                className={({ isActive }) =>
+                className={
                   cn(
                     'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors',
                     collapsed && 'lg:mx-auto lg:size-11 lg:justify-center lg:px-0',
-                    isActive
+                    isActive(path, end)
                       ? 'bg-white/12 text-white before:hidden lg:before:absolute lg:before:top-2 lg:before:bottom-2 lg:before:left-0 lg:before:w-1 lg:before:rounded-r lg:before:bg-emerald-400 lg:before:content-[""]'
                       : 'text-emerald-50/75 hover:bg-white/8 hover:text-white',
                   )
@@ -127,19 +128,21 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
-              </NavLink>
+              </Link>
               <SidebarTooltip label={label} show={collapsed} />
             </div>
           ))}
 
-          {navigationActions}
+          {navigationActions && <div className={cn('shrink-0', collapsed && 'lg:[&_button]:mx-auto lg:[&_button]:size-11 lg:[&_button]:justify-center lg:[&_button]:px-0 lg:[&_[data-action-label]]:hidden')}>
+            {navigationActions}
+          </div>}
 
         </nav>
 
         {/* Desktop Footer */}
         <footer
           className={cn(
-            'mt-auto hidden items-center gap-3 border-t border-white/10 bg-[#082b23]/60 px-3.5 py-3.5 lg:flex',
+            'mt-auto flex shrink-0 items-center gap-3 border-t border-white/10 bg-[#082b23]/60 px-3.5 py-3.5',
             collapsed && 'flex-col gap-2.5 px-2',
           )}
         >

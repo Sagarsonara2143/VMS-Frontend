@@ -1,4 +1,5 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/shared/components/ui/dialog'
+import { FormDialog } from '@/shared/components/forms/FormDialog'
+import { TextAreaField } from '@/shared/components/forms/TextAreaField'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   AlertCircle,
@@ -107,7 +108,6 @@ export function CompanyDetailsPage() {
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
   const writeRef = useRef<AbortController | null>(null)
-  const formRef = useRef<HTMLFormElement | null>(null)
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   const setCompanyName = useOutletContext<(name: string) => void>()
@@ -175,7 +175,8 @@ export function CompanyDetailsPage() {
   async function submitDecision(event: FormEvent<HTMLFormElement>, action: Decision) {
     event.preventDefault()
     if (busy || !application) return
-    const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim()
+    const form = event.currentTarget
+    const reason = String(new FormData(form).get('reason') ?? '').trim()
     const controller = new AbortController()
     writeRef.current = controller
     setBusy(true)
@@ -185,7 +186,7 @@ export function CompanyDetailsPage() {
       const updated = await decide(application.id, action, reason, controller.signal)
       if (controller.signal.aborted) return
       setApplication((prev) => (prev ? { ...prev, ...updated } : updated))
-      formRef.current?.reset()
+      form.reset()
       setReasonLength(0)
       setActionOpen(false)
       setNotice({ tone: 'success', text: `${updated.name} · ${updated.status}` })
@@ -535,55 +536,24 @@ export function CompanyDetailsPage() {
             </section>
           )}
 
-          <Dialog open={actionOpen} onOpenChange={(open) => { if (!busy) setActionOpen(open) }}>
-            <DialogContent showCloseButton={!busy} className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto rounded-2xl p-0 sm:max-w-lg">
-              <DialogHeader className="border-b border-border/60 px-6 py-5 pr-12 text-left">
-                <div className="flex items-center gap-3">
-                  <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl',
-                    action === 'suspend' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary')}>
-                    <ShieldAlert aria-hidden="true" className="size-5" />
-                  </span>
-                  <div className="space-y-1">
-                    <DialogTitle className="text-lg">{action ? DECISION_LABELS[action] : 'Company status'} company</DialogTitle>
-                    <DialogDescription>Update workspace access for {application.name}.</DialogDescription>
-                  </div>
-                </div>
-              </DialogHeader>
-              {action && (
-                <form ref={formRef} onSubmit={(event) => submitDecision(event, action)}>
-                  <fieldset disabled={busy} className="space-y-4 px-6 py-5">
-                    <p className="rounded-md bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
-                      {action === 'suspend'
-                        ? 'Suspending this company will make its workspace unavailable.'
-                        : 'Reactivating this company will restore workspace availability.'}
-                    </p>
-                    <div className="space-y-2">
-                      <label htmlFor={'reason-' + application.id} className="text-sm font-medium">
-                        Decision reason <span className="text-destructive" aria-hidden="true">*</span>
-                      </label>
-                      <textarea id={'reason-' + application.id} name="reason" required maxLength={300}
-                        rows={3} placeholder="Explain the reason for this change…"
-                        aria-describedby="decision-reason-help"
-                        onChange={(event) => setReasonLength(event.target.value.length)}
-                        className="block w-full resize-y rounded-md border border-input bg-background px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:opacity-50" />
-                      <div id="decision-reason-help" className="flex justify-between gap-3 text-xs text-muted-foreground">
-                        <span>Recorded in the platform audit log.</span>
-                        <span className="shrink-0 tabular-nums">{reasonLength}/300</span>
-                      </div>
-                    </div>
-                    {notice?.tone === 'error' && <p role="alert" className="text-sm text-destructive">{notice.text}</p>}
-                  </fieldset>
-                  <div className="flex flex-col-reverse gap-2 border-t border-border/60 bg-muted/40 px-6 py-4 sm:flex-row sm:justify-end">
-                    <Button type="button" variant="outline" disabled={busy} onClick={() => setActionOpen(false)} className="h-11 px-5">Cancel</Button>
-                    <Button type="submit" disabled={busy} variant={action === 'suspend' ? 'destructive' : 'primaryAction'}
-                      className={cn('h-11 px-5', action === 'suspend' && 'bg-destructive text-white hover:bg-destructive/90')}>
-                      {busy ? 'Saving…' : DECISION_LABELS[action] + ' company'}
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </DialogContent>
-          </Dialog>
+          {action && <FormDialog open={actionOpen} onOpenChange={setActionOpen}
+            title={DECISION_LABELS[action] + ' company'} description={'Update workspace access for ' + application.name + '.'}
+            icon={ShieldAlert} busy={busy} destructive={action === 'suspend'}
+            error={notice?.tone === 'error' ? notice.text : undefined}
+            onSubmit={event => submitDecision(event, action)} submitLabel={DECISION_LABELS[action] + ' company'}>
+            <p className="rounded-md bg-muted/60 px-3 py-2.5 text-sm text-muted-foreground">
+              {action === 'suspend' ? 'Suspending this company will make its workspace unavailable.' : 'Reactivating this company will restore workspace availability.'}
+            </p>
+            <div className="space-y-2">
+              <TextAreaField id={'reason-' + application.id} name="reason" label="Decision reason" required maxLength={300} rows={3}
+                placeholder="Explain the reason for this change…" aria-describedby="decision-reason-help"
+                onChange={event => setReasonLength(event.target.value.length)} />
+              <div id="decision-reason-help" className="flex justify-between gap-3 text-xs text-muted-foreground">
+                <span>Recorded in the platform audit log.</span><span className="tabular-nums">{reasonLength}/300</span>
+              </div>
+            </div>
+          </FormDialog>}
+
         </>
       )}
     </div>
