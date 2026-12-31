@@ -24,14 +24,14 @@
 
 ## 3. Blockers & Pending Manual QA
 
-See [FRONTEND_QA_TEST_CASES.md](qa/FRONTEND_QA_TEST_CASES.md) and [FRONTEND_QA_EXECUTION_REPORT.md](qa/FRONTEND_QA_EXECUTION_REPORT.md):
+See [FRONTEND_QA_TEST_CASES.md](../testing/test-cases.md) and [FRONTEND_QA_EXECUTION_REPORT.md](../testing/qa-execution-2026-12-29.md):
 - Development backend at `http://127.0.0.1:8000` is unreachable in this CLI session.
 - No interactive browser or Stripe test sandbox is available here.
 - Complete manual UI, responsive (`375px`–`1920px`), accessibility, and live integration QA before final sign-off.
 
 ## 4. Bugs Found & Resolved
 
-All 4 bugs identified during refactoring (`BUG-001` through `BUG-004`) are documented and resolved in [FRONTEND_BUG_REGISTER.md](qa/FRONTEND_BUG_REGISTER.md).
+All 4 bugs identified during refactoring (`BUG-001` through `BUG-004`) are documented and resolved in [FRONTEND_BUG_REGISTER.md](../testing/bug-register.md).
 
 ## 5. Preserved Contracts & Uncommitted Changes
 

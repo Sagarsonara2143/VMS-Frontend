@@ -83,7 +83,7 @@ export function PlatformLayout() {
           <Dialog>
             <DialogTrigger
               aria-label="Platform help"
-              className="ml-auto shrink-0 rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#0b362c]"
+              className="ml-auto shrink-0 rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand"
             >
               <CircleHelp className="size-5" />
             </DialogTrigger>

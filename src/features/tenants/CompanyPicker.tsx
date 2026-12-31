@@ -1,4 +1,5 @@
 import { Pagination } from '@/shared/components/data-display/Pagination'
+import { SelectField } from '@/shared/components/forms/SelectField'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Building2 } from 'lucide-react'
 import { Button } from '@/shared/components/ui/button'
@@ -46,7 +47,7 @@ export function CompanyPicker({ review }: { review?: () => void }) {
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-[#e0e6e9] bg-card p-6 shadow-[0_2px_5px_#0b334008]">
+    <div className="space-y-4 rounded-2xl border border-panel-border bg-card p-6 shadow-panel">
       {!page && !failure && (
         <p role="status" className="text-sm text-muted-foreground">
           Loading companies…
@@ -77,21 +78,8 @@ export function CompanyPicker({ review }: { review?: () => void }) {
 
       {page && page.results.length > 0 && !soleCompany(page) && (
         <div className="space-y-3">
-          <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
-            Company
-            <select
-              value={selected?.id ?? ''}
-              onChange={(event) => choose(event.target.value)}
-              className="h-12 w-full rounded-lg border border-border bg-background px-3 text-base font-normal text-foreground shadow-xs"
-            >
-              <option value="">Choose a company</option>
-              {page.results.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.name} ({company.code})
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField label="Company" placeholder="Choose a company" value={selected?.id ?? ''} onValueChange={choose}
+            options={page.results.map((company) => ({ value: company.id, label: company.name + ' (' + company.code + ')' }))} />
           <Pagination label="Company pages" currentPage={query.page} onPageChange={load}
             hasPrevious={!!page.previous} hasNext={!!page.next} disabled={pending} />
         </div>

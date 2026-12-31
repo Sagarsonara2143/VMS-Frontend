@@ -2,9 +2,18 @@ import { SearchInput } from '@/shared/components/forms/SearchInput'
 import { Pagination } from '@/shared/components/data-display/Pagination'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { FormSelect } from '@/shared/components/forms/FormSelect'
+import { SelectField } from '@/shared/components/forms/SelectField'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
+import { ACCESS_ACTION_OPTIONS } from '@/shared/constants/access.constants'
+import {
+  BRANCH_KIND_OPTIONS,
+  EMPLOYMENT_STATUS_OPTIONS,
+  GATE_DIRECTION_OPTIONS,
+  GATE_KIND_OPTIONS,
+} from './constants/master.constants'
 import { labels, list, save, setAccess, type Resource, type Row } from './api'
 
 type Props = { company: string; grants: string[] }
@@ -48,6 +57,12 @@ function Lookup({
     }
   }, [company, resource, search, branch])
 
+  const options = page?.results.map((row) => ({ value: row.id, label: row.name + ' · ' + row.code })) ?? []
+  if (value && !options.some((option) => option.value === value)) {
+    options.unshift({ value, label: 'Current selection' })
+  }
+  const placeholder = failed ? 'Unavailable' : !page ? 'Loading…' : options.length ? 'Choose a record' : 'No matching records'
+
   return (
     <div className="space-y-2">
       <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
@@ -63,25 +78,20 @@ function Lookup({
           }}
         />
       </label>
-      <select
-        aria-label={labels[resource]}
+      {/* Stays enabled while loading. A disabled field would be left out of the submitted form. */}
+      <FormSelect
+        label={labels[resource]}
         name={name}
         value={value}
         required
-        onChange={(event) => {
-          setValue(event.target.value)
-          change?.(event.target.value)
+        placeholder={placeholder}
+        options={options}
+        onValueChange={(next) => {
+          setValue(next)
+          change?.(next)
         }}
-        className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground shadow-xs"
-      >
-        <option value="">{failed ? 'Unavailable' : page ? 'Choose a record' : 'Loading…'}</option>
-        {value && !page?.results.some((row) => row.id === value) && <option value={value}>Current selection</option>}
-        {page?.results.map((row) => (
-          <option key={row.id} value={row.id}>
-            {row.name} · {row.code}
-          </option>
-        ))}
-      </select>
+        className="border-border bg-background shadow-xs"
+      />
       {page?.next && (
         <small className="block text-xs text-muted-foreground">
           Search by code to narrow the first 25 matches.
@@ -118,24 +128,10 @@ function Editor({
       />
     )
   }
-  function choice(name: string, label: string, options: string[]) {
+  function choice(name: string, label: string, options: readonly { value: string; label: string }[]) {
     return (
-      <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
-        {label}
-        <select
-          name={name}
-          defaultValue={String(row?.[name] ?? '')}
-          required
-          className="h-12 w-full rounded-lg border border-border bg-background px-3 text-base font-normal text-foreground shadow-xs"
-        >
-          <option value="">Choose</option>
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option === 'ho' ? 'Head office' : option}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField name={name} label={label} options={options} placeholder="Choose" required
+        defaultValue={String(row?.[name] ?? '')} />
     )
   }
 
@@ -149,7 +145,7 @@ function Editor({
         {field('code', 'Code', 64)}
         {resource === 'branches' && (
           <>
-            {choice('kind', 'Location type', ['plant', 'office', 'warehouse', 'ho'])}
+            {choice('kind', 'Location type', BRANCH_KIND_OPTIONS)}
             {field('address', 'Address', 300)}
           </>
         )}
@@ -172,7 +168,7 @@ function Editor({
             <Lookup company={company} resource="designations" name="designation_id" initial={String(row?.designation_id ?? '')} />
             {field('email', 'Work email', 254, 'email')}
             {field('mobile', 'Mobile', 32, 'tel')}
-            {choice('status', 'Employment status', ['active', 'leave', 'resigned'])}
+            {choice('status', 'Employment status', EMPLOYMENT_STATUS_OPTIONS)}
             <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
               <input type="checkbox" name="is_host" defaultChecked={Boolean(row?.is_host)} className="size-4 accent-primary" />
               Visitor host
@@ -181,8 +177,8 @@ function Editor({
         )}
         {resource === 'gates' && (
           <>
-            {choice('kind', 'Gate type', ['main', 'material', 'contractor'])}
-            {choice('direction', 'Direction', ['entry', 'exit', 'both'])}
+            {choice('kind', 'Gate type', GATE_KIND_OPTIONS)}
+            {choice('direction', 'Direction', GATE_DIRECTION_OPTIONS)}
           </>
         )}
         <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
@@ -349,17 +345,8 @@ export function MasterPanel({ company, grants, resource }: Props & { resource: R
                   <form onSubmit={(event) => submit(event, row)} className="pt-3">
                     <fieldset disabled={busy} className="m-0 grid gap-3 border-0 p-0">
                       <TextField id={'branch-' + row.id} name="email" label="Member email" type="email" required />
-                      <select
-                        name="action"
-                        aria-label="Access change"
-                        required
-                        defaultValue=""
-                        className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground shadow-xs"
-                      >
-                        <option value="">Choose action</option>
-                        <option value="grant">Grant</option>
-                        <option value="revoke">Revoke</option>
-                      </select>
+                      <SelectField name="action" label="Access change" placeholder="Choose action" required
+                        defaultValue="" options={ACCESS_ACTION_OPTIONS} />
                       <Button
                         type="submit"
                         disabled={busy}

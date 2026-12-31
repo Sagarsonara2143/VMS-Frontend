@@ -7,11 +7,10 @@ import {
   LoginRoute,
   RecoveryCodesRoute,
   RecoveryRoute,
-  RegisterRoute,
-  SubscribeRoute,
   VerifyMfaRoute,
 } from './RouteViews'
 
+// These screens stay in the main script. A failed download must not lose one-time recovery codes or reset links.
 export const authRoutes: RouteObject = {
   element: <AuthLayout />,
   children: [
@@ -30,10 +29,14 @@ export const authRoutes: RouteObject = {
 
 export const onboardingRoutes: RouteObject = {
   element: <OnboardingLayout />,
-  children: [{ path: '/register', element: <RegisterRoute /> }],
+  children: [
+    { path: '/register', lazy: async () => ({ Component: (await import('./RegisterRoute')).RegisterRoute }) },
+  ],
 }
 
 export const planSelectionRoutes: RouteObject = {
   element: <PlanSelectionLayout />,
-  children: [{ path: '/subscribe', element: <SubscribeRoute /> }],
+  children: [
+    { path: '/subscribe', lazy: async () => ({ Component: (await import('./SubscribeRoute')).SubscribeRoute }) },
+  ],
 }

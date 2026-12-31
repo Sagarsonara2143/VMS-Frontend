@@ -42,6 +42,28 @@
   --vms-warning-bg: #fff3d7;
   --vms-info: #3069b0;
   --vms-info-bg: #e4f1fe;
+  /* Status tones, beside success, warning and info */
+  --vms-danger: #b03931;
+  --vms-danger-bg: #ffe8e5;
+  --vms-neutral: #5a5896;
+  --vms-neutral-bg: #edeefa;
+  /* Platform area: sidebar, dialogs and main company actions */
+  --vms-brand: #0b362c;
+  --vms-brand-hover: #092c24;
+  --vms-brand-shade: #082b23;
+  --vms-brand-overlay: #06221b;
+  /* Light backgrounds and bordered panels */
+  --vms-subtle: #f6f8f7;
+  --vms-faint: #f9fbfa;
+  --vms-panel-border: #e0e6e9;
+  --vms-panel-shadow: 0 2px 5px #0b334008;
+  /* Selected metric card */
+  --vms-metric-active: #caede2;
+  --vms-metric-active-border: #15574a;
+  --vms-metric-active-icon: #bbf6d1;
+  --vms-metric-active-strong: #d8f7e6;
+  --vms-metric-active-muted: #b7dfd2;
+  --metric-active-gradient: linear-gradient(135deg, #135b51 0%, #0e3a3d 100%);
   --vms-border: var(--line);
   --vms-input: var(--line);
   --vms-ring: var(--focus);

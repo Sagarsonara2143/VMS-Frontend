@@ -32,7 +32,7 @@ export function StepIndicator({ labels, currentStep }: StepIndicatorProps) {
               className={cn(
                 'grid size-8 place-items-center rounded-full border border-border',
                 isCurrent && 'border-primary bg-primary text-primary-foreground',
-                isComplete && 'border-(--mint) bg-(--mint) text-[#0c4039]',
+                isComplete && 'border-(--mint) bg-(--mint) text-sidebar-primary-foreground',
               )}
             >
               {isComplete ? <Check aria-hidden="true" className="size-4" /> : index + 1}

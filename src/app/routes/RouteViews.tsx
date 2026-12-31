@@ -6,10 +6,7 @@ import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { RecoveryCodesPage } from '@/features/auth/pages/RecoveryCodesPage'
 import { RecoveryPage } from '@/features/auth/pages/RecoveryPage'
 import { VerifyMfaPage } from '@/features/auth/pages/VerifyMfaPage'
-import { ChoosePlanPage } from '@/features/billing/pages/ChoosePlanPage'
-import { RegistrationPage } from '@/features/tenants/pages/RegistrationPage'
 import { PageLoader } from '@/shared/components/feedback/PageLoader'
-import { getPaymentToken } from './paymentLink'
 
 function safeInternalPath(value: unknown): string | null {
   if (typeof value !== 'string') return null
@@ -56,14 +53,6 @@ export function LoginRoute() {
   )
 }
 
-export function RegisterRoute() {
-  const navigate = useNavigate()
-  useEffect(() => {
-    document.title = 'VMS · Register your company'
-  }, [])
-  return <RegistrationPage back={() => navigate('/login')} />
-}
-
 export function RecoveryRoute() {
   const navigate = useNavigate()
   useEffect(() => {
@@ -85,8 +74,4 @@ export function RecoveryCodesRoute() {
   if (status === 'loading') return <PageLoader label="Checking session…" />
   if (status !== 'recovery_codes') return <Navigate to="/" replace />
   return <RecoveryCodesPage />
-}
-
-export function SubscribeRoute() {
-  return <ChoosePlanPage token={getPaymentToken()} />
 }

@@ -72,7 +72,7 @@ export function InviteCompanyDialog({
           <div className="flex items-center gap-3">
             <span
               aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-md bg-[#0b362c] text-emerald-100 ring-1 ring-emerald-400/20"
+              className="grid size-9 shrink-0 place-items-center rounded-md bg-brand text-emerald-100 ring-1 ring-emerald-400/20"
             >
               <Building2 className="size-4" />
             </span>
@@ -153,7 +153,7 @@ export function InviteCompanyDialog({
               type="submit"
               disabled={busy || !!sent}
               variant="primaryAction"
-              className="h-10 w-full gap-2 rounded-md bg-[#0b362c] px-4 text-xs font-semibold text-white hover:bg-[#092c24] disabled:opacity-50 sm:w-auto"
+              className="h-10 w-full gap-2 rounded-md bg-brand px-4 text-xs font-semibold text-white hover:bg-brand-hover disabled:opacity-50 sm:w-auto"
             >
               <Send className="size-3.5" aria-hidden="true" />
               {busy ? 'Sending…' : 'Send invitation'}

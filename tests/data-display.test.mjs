@@ -65,6 +65,22 @@ test('company pagination only appears when more than 20 results match', () => {
   assert.match(pager(21, 2), /Previous page/)
 })
 
+test('select field links its label, stays required and starts without a silent default', async () => {
+  const { SelectField } = await server.ssrLoadModule('/src/shared/components/forms/SelectField.tsx')
+  const html = render(SelectField, {
+    id: 'action', name: 'action', label: 'Action', placeholder: 'Choose an action', required: true, defaultValue: '',
+    options: [{ value: 'grant', label: 'Grant' }, { value: 'revoke', label: 'Revoke' }],
+  })
+  assert.match(html, /<label[^>]*for="action"[^>]*>Action/)
+  assert.match(html, /<button[^>]*id="action"/)
+  assert.match(html, /Choose an action/)
+  const native = html.match(/<select[^>]*>.*?<\/select>/s)[0]
+  assert.match(native, /required=""/)
+  assert.match(native, /name="action"/)
+  assert.match(native, /<option value=""/)
+  assert.doesNotMatch(native, /grant/)
+})
+
 test('central breadcrumbs resolve detail names and known workspace routes', async () => {
   const { resolveBreadcrumbs } = await server.ssrLoadModule('/src/app/routes/breadcrumbs.ts')
   assert.deepEqual(resolveBreadcrumbs('/platform/companies/123', 'Acme'), [

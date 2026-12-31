@@ -34,13 +34,13 @@ export function MetricCard({
         <span
           className={cn(
             'grid size-9 place-items-center rounded-xl transition-colors',
-            active ? 'bg-white/15 text-[#bbf6d1] ring-1 ring-white/15' : METRIC_ICON_TONE_CLASSES[tone],
+            active ? 'bg-white/15 text-metric-active-icon ring-1 ring-white/15' : METRIC_ICON_TONE_CLASSES[tone],
           )}
         >
           <Icon aria-hidden="true" className="size-4" />
         </span>
         {active && (
-          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-[#d8f7e6]">
+          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-metric-active-strong">
             Selected
           </span>
         )}
@@ -49,7 +49,7 @@ export function MetricCard({
       <span
         className={cn(
           'mt-1.5 text-sm font-medium',
-          active ? 'text-[#d8f7e6]' : 'text-muted-foreground',
+          active ? 'text-metric-active-strong' : 'text-muted-foreground',
         )}
       >
         {label}
@@ -68,7 +68,7 @@ export function MetricCard({
         <span
           className={cn(
             'text-xs',
-            active ? 'text-[#b7dfd2]' : 'text-muted-foreground',
+            active ? 'text-metric-active-muted' : 'text-muted-foreground',
           )}
         >
           {subtitle}

@@ -1,6 +1,6 @@
-# Frontend Development Guidelines
+# Development guide
 
-Standards for future VMS frontend development.
+How to add code to this repository. The rules behind it are in [ai_coding_rules.md](../../ai_coding_rules.md), and shared components are in the [UI kit](ui-kit.md).
 
 ## 1. Adding a New Feature
 
@@ -18,10 +18,11 @@ Do not create empty placeholder directories.
 ## 2. Adding Pages & Routes
 
 1. Create `src/features/<feature>/pages/<Name>Page.tsx`.
-2. Register the route in the appropriate module under `src/app/routes/` (`auth.routes.tsx`, `platform.routes.tsx`, or `tenant.routes.tsx`).
-3. Keep route config files free of inline React components (keep `react-refresh/only-export-components` clean).
-4. Wrap protected routes with `ProtectedRoute` and role/permission-restricted routes with `PermissionGuard`.
-5. Validate any redirect/return-to URL as a safe internal path (`startsWith('/') && !startsWith('//')`).
+2. Register the route in the appropriate module under `src/app/routes/` (`auth.routes.tsx`, `platform.routes.tsx`, or `tenant.routes.tsx`) with `lazy`. See [page loading](../modules/app-shell.md#page-loading).
+3. Add its label to `src/app/routes/breadcrumbs.ts` and, if it belongs in a menu, to `src/config/navigation/`.
+4. Keep route config files free of inline React components (keep `react-refresh/only-export-components` clean).
+5. Wrap protected routes with `ProtectedRoute` and role/permission-restricted routes with `PermissionGuard`.
+6. Validate any redirect/return-to URL as a safe internal path (`startsWith('/') && !startsWith('//')`).
 
 ## 3. Shared UI & shadcn/ui
 
@@ -77,10 +78,4 @@ Do not create empty placeholder directories.
 
 ## 10. Testing & Definition of Done
 
-Before completing any task, run:
-
-```bash
-npm run check
-```
-
-Verify TypeScript (`0` errors), ESLint (`0` errors/warnings), contract tests (`npm test`), and production build (`npm run build`). Document any manual browser checks that could not be executed.
+Follow the [testing guide](../testing/README.md) and the [change checklist](../templates/change-update-checklist.md).

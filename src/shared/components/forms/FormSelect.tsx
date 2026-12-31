@@ -22,6 +22,7 @@ export function FormSelect({ label, id, error, errorId, options, className, plac
         <SelectValue placeholder={placeholder}>{options.find((option) => option.value === current)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent position="popper" className="rounded-md p-1">
+        {!options.length && <p className="px-3 py-2 text-sm text-muted-foreground">{placeholder ?? 'No options'}</p>}
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value} className="min-h-10 cursor-pointer rounded-md px-3 pr-8">
             {option.label}

@@ -1,110 +1,59 @@
 # VMS Frontend
 
-Visitor Management System (VMS) multi-tenant SaaS frontend built with React, TypeScript, Vite, Tailwind CSS v4, shadcn/ui, and React Router DOM.
-**Task 17.1 — Onboarding and checkout corrections.** Invitations and registration share company validation. Provider invitations are audited and limited to 20 requests per hour per administrator and one per recipient per minute. Registration uses a six-digit code valid for ten minutes with five incorrect guesses per issue. A completed resend replaces the old code. Checkout resumes on the reserved plan and cycle. Switching cycles allows comparison only while reserved. Local billing automation now lives under `scripts/database/` in the backend.
+React client for VMS, a multi-tenant visitor management platform. The Django API is the sibling checkout [VMS-Backend](../VMS-Backend/README.md).
 
-**Task 17 — Company workspace.** The company workspace uses a desktop sidebar and a mobile drawer with account controls in the footer. The header shows breadcrumbs and API status. Directory and role links follow server permissions. Company applications and Billing retain their own routes. A single active membership opens automatically after server verification. Company administrators see active organization counts, purchased limits, paid or grace dates and Stripe portal access. Branch users see scoped records. Organization and role tools have separate navigation. Platform management remains separate. Deploy the read-only `GET /api/v1/tenants/{tenant_id}/dashboard/` endpoint before the frontend. No schema or package changes are required.
+**Working now:** sign-in with MFA, password recovery, company registration, plan selection with Stripe sandbox checkout, the provider company directory and plan catalog, and the company workspace with organization records, gates and roles. Visitor, appointment and gate movement features are planned.
 
-**Task 16 — Sandbox verification.** Reviewed the four billing column grants and published two existing monthly offers. The registration check detected a duplicate company code. The existing pending application resumed by email. Cancelling Stripe Checkout left the company pending and retrying reused the session. A signed replay test with mocked persistence confirmed a single activation call. Stripe confirmed the USD 30 monthly sandbox invoice. Three events produced one activation, one membership and one client administrator grant. Email setup and first sign-in succeeded. The return page directs the user to their inbox and sign-in. It does not report real-time settlement. A new registration using a previously unused inbox and annual billing remain unverified.
+## Where to look
 
-**Company code validation.** Deploy the reviewed `tenant_app.0005_registration_code_lookup` policies before the API and React update. Run `python manage.py check_tenant_setup` under the restricted runtime role. Registration checks the company code on the first step and again before sending mail. A duplicate highlights Company code and preserves the draft. Choose Resume payment to request a replacement link for a pending application. Test concurrent submissions, case variants, stale responses and the mobile error state.
+| Need | Document |
+|---|---|
+| AI tool instructions | [AGENTS.md](AGENTS.md), and [CLAUDE.md](CLAUDE.md) for Claude Code |
+| What to read for a task | [Task router](docs/TASK-ROUTER.md) |
+| All documentation | [Documentation index](docs/README.md) |
+| Engineering standard | [ai_coding_rules.md](ai_coding_rules.md) |
+| Adding a feature or screen | [Development guide](docs/guides/development.md) and [UI kit](docs/guides/ui-kit.md) |
+| Business scope and progress | [Phase 1 overview](Project_docs/Phase1.md) and [implementation plan](Project_docs/Phase1-Implementation-Plan.md) |
+| What changed and when | [Update log](docs/doc-update-log.md) |
 
-**Task 15 — Paid self-service onboarding.** Register while signed out, verify the administrator email and choose a published monthly or annual plan. The private email link resumes pending payment for seven days. A verified [Stripe subscription](../VMS-Backend/docs/contracts/stripe.md) provisions the company and its administrator automatically. The email setup link lets the administrator set a password once within 30 minutes. Each customer email belongs to one company. Platform super admins use Companies and Plans and pricing without a personal company. No free trials or manual approval.
+## Local setup
 
-## Technology Stack
-
-- **Framework:** React `19.3.1`, TypeScript `~6.0.3` (`strict: true`)
-- **Build tool:** Vite `8.4.5`
-- **Routing:** React Router DOM `7.18.8`
-- **Styling:** Tailwind CSS `4.3.5` (`@tailwindcss/vite`), Geist Variable font
-- **UI primitives:** shadcn/ui `4.24.1` (`radix-nova` preset), Radix UI, Lucide React icons
-- **Linting:** ESLint `10.17.0` (`eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`)
-- **Testing:** Node built-in test runner (`node --test tests/*.test.mjs`)
-
-## Prerequisites
-
-- Node.js `24+` (required for native TypeScript stripping in `node --test`)
-- npm (compatible with lockfile v3)
-- Running VMS backend (defaults to `http://127.0.0.1:8000`)
-
-## Installation & Environment Setup
+Requires Node.js 24 or later and a running [VMS backend](../VMS-Backend/README.md#local-setup).
 
 ```bash
-npm install
-cp .env.example .env.local # optional, only if overriding VMS_DEV_BACKEND
+npm ci
+npm run dev
 ```
 
-Vite proxies `/health/` and `/api/` to `VMS_DEV_BACKEND` (default `http://127.0.0.1:8000`). Never store credentials, tokens, or private keys in frontend environment variables.
+Vite forwards `/api/` and `/health/` to `http://127.0.0.1:8000`. To use another local port, set `VMS_DEV_BACKEND` in the shell before starting Vite. Only local HTTP origins are accepted.
+
+Never store credentials, tokens or private keys in frontend environment variables.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Start local Vite dev server with API proxy |
-| `npm run typecheck` | Run TypeScript type checking (`tsc -b`) |
-| `npm run lint` | Run ESLint across the repository |
-| `npm test` | Run contract tests (`node --test tests/*.test.mjs`) |
-| `npm run build` | Type-check and build production bundle to `dist/` |
-| `npm run check` | Run `typecheck`, `lint`, `test`, and `build` |
-| `npm run preview` | Preview the production build locally |
+| `npm run dev` | Development server |
+| `npm run lint` | ESLint, including architecture rules |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | Automated tests |
+| `npm run build` | Type-check and build to `dist/` |
+| `npm run check:docs` | Check documentation links and coverage |
+| `npm run check` | All checks in sequence |
+| `npm run preview` | Preview the production build |
 
-## Folder Structure
+See the [testing guide](docs/testing/README.md) for running checks in parallel, single tests and the browser check.
 
-```text
-src/
-├── app/
-│   ├── App.tsx
-│   ├── providers.tsx
-│   ├── router.tsx
-│   └── routes/          # auth, platform, tenant routes, LegacyLinkBridge, paymentLink, RouteViews
-├── config/
-│   └── env.config.ts
-├── features/
-│   ├── auth/            # AuthProvider, hooks, guards, pages, components, session.ts, resetLink.ts
-│   ├── billing/         # Plan catalog, ChoosePlan, CheckoutReturn, CustomerPortal, pages
-│   ├── masters/         # Organization settings (branches, departments, designations, employees, gates)
-│   ├── platform/        # Provider company management page
-│   ├── roles/           # Tenant-scoped roles & permissions
-│   └── tenants/         # TenantProvider, picker, applications, registration hook/stepper/pages
-├── layouts/             # AuthLayout, PlatformLayout, TenantLayout
-├── shared/
-│   ├── components/
-│   │   ├── data-display/ # StatusBadge
-│   │   ├── feedback/     # ConnectionStatus, PageLoader, NotFoundPage, UnauthorizedPage
-│   │   ├── forms/        # TextField, useFormErrors
-│   │   └── ui/           # shadcn/ui primitives (14 components)
-│   ├── services/api/     # Centralized fetch client, error normalization, health check
-│   └── utils/cn.ts       # Class-name helper
-├── styles/tokens.css     # Brand & semantic CSS variables (--vms-*)
-├── index.css             # Tailwind v4 imports & @theme inline mappings
-└── main.tsx
-```
+## Stack
 
-## Architecture Highlights
+React 19, TypeScript, Vite 8, React Router 7, Tailwind CSS 4, shadcn/ui, Lucide icons and the Geist font. Exact versions are in `package.json`.
 
-- **Routing:** Single `createBrowserRouter` instance in `src/app/router.tsx`. `LegacyLinkBridge` captures backend-generated hash links (`#register`, `#subscribe?token=...`, `#invite?...`, `#reset?...`, `#billing/return`, `#billing/cancel`) into memory and strips sensitive tokens from the URL immediately.
-- **Authentication:** Centralized `AuthProvider` manages session restoration, login, MFA challenges, recovery codes, expiry subscriptions, and logout. Access tokens stay strictly in memory; refresh cookies remain HttpOnly same-origin.
-- **Multi-tenant isolation:** `TenantProvider` is keyed by authenticated `identity.email`; `RolePanel` is keyed by `selected.id`. Switching companies or signing out clears previous tenant state.
-- **UI & Styling:** Tailwind CSS v4 with centralized semantic tokens (`bg-primary`, `text-foreground`, `text-muted-foreground`, `bg-card`, `border-border`, `bg-success-bg`, `bg-warning-bg`, etc.). Add new shadcn primitives with:
+## Production hosting
 
-```bash
-npx shadcn@4.24.1 add <component>
-```
-
-Generated components are placed in `src/shared/components/ui/`.
-
-## Production SPA Fallback
-
-Because the app uses browser history routing, configure your reverse proxy to serve `index.html` for non-API, non-asset paths:
+The app uses browser history routing. Serve `index.html` for paths that are not files or API routes:
 
 ```nginx
 location /api/ { proxy_pass http://backend; }
 location /health/ { proxy_pass http://backend; }
 location / { try_files $uri $uri/ /index.html; }
 ```
-
-## Documentation
-
-- [Frontend Development Guidelines](docs/FRONTEND_DEVELOPMENT_GUIDELINES.md)
-- [Consolidated Refactoring Report](docs/FRONTEND_REFACTORING_REPORT.md)
-- Phase reports: `docs/PHASE_2_FRONTEND_FOUNDATION.md` through `docs/PHASE_7_CODE_CLEANUP.md`

@@ -5,8 +5,8 @@ export type StatusTone = 'pending' | 'active' | 'suspended' | 'closed'
 const toneClasses: Record<StatusTone, string> = {
   pending: 'bg-warning-bg text-warning',
   active: 'bg-success-bg text-success',
-  suspended: 'bg-[#ffe8e5] text-[#b03931]',
-  closed: 'bg-[#edeefa] text-[#5a5896]',
+  suspended: 'bg-danger-bg text-danger',
+  closed: 'bg-neutral-bg text-neutral',
 }
 
 export function StatusBadge({

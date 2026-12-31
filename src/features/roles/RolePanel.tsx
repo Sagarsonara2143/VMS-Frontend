@@ -1,9 +1,11 @@
 import { Pagination } from '@/shared/components/data-display/Pagination'
 import { Plus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { SelectField } from '@/shared/components/forms/SelectField'
 import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
+import { ACCESS_ACTION_OPTIONS } from '@/shared/constants/access.constants'
 import { assign, can, canAssign, capabilities, createRole, loadPermissions, loadRoles, type Permission } from './access'
 
 export function RolePanel({ company }: { company: string }) {
@@ -99,7 +101,7 @@ export function RolePanel({ company }: { company: string }) {
   const assignable = page?.results.filter((item) => canAssign(grants, item)) ?? []
 
   return (
-    <section aria-label="Company roles" className="space-y-4 rounded-2xl border border-[#e0e6e9] bg-card p-6 shadow-[0_2px_5px_#0b334008]">
+    <section aria-label="Company roles" className="space-y-4 rounded-2xl border border-panel-border bg-card p-6 shadow-panel">
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
           {notice}
@@ -158,39 +160,10 @@ export function RolePanel({ company }: { company: string }) {
               <fieldset disabled={busy} className="m-0 grid gap-4 border-0 p-0">
                 <legend className="pb-2 text-base font-bold text-foreground">Manage an existing member</legend>
                 <TextField id="member-email" name="email" label="Member email" type="email" required />
-                <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
-                  Role on this page
-                  <select
-                    name="role"
-                    required
-                    defaultValue=""
-                    className="h-12 w-full rounded-lg border border-border bg-background px-3 text-base font-normal text-foreground shadow-xs"
-                  >
-                    <option value="" disabled>
-                      Choose a role
-                    </option>
-                    {assignable.map((row) => (
-                      <option key={row.id} value={row.id}>
-                        {row.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="grid min-w-0 gap-2 text-sm font-semibold text-foreground">
-                  Action
-                  <select
-                    name="action"
-                    required
-                    defaultValue=""
-                    className="h-12 w-full rounded-lg border border-border bg-background px-3 text-base font-normal text-foreground shadow-xs"
-                  >
-                    <option value="" disabled>
-                      Choose an action
-                    </option>
-                    <option value="grant">Grant</option>
-                    <option value="revoke">Revoke</option>
-                  </select>
-                </label>
+                <SelectField name="role" label="Role on this page" placeholder="Choose a role" required
+                  defaultValue="" options={assignable.map((row) => ({ value: row.id, label: row.name }))} />
+                <SelectField name="action" label="Action" placeholder="Choose an action" required
+                  defaultValue="" options={ACCESS_ACTION_OPTIONS} />
                 <Button
                   type="submit"
                   disabled={busy}

@@ -59,7 +59,7 @@ function CopyChip({ value, label }: { value: string; label: string }) {
       type="button"
       onClick={handleCopy}
       aria-label={`Copy ${label}`}
-      className="group/copy inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200/80 bg-[#F6F8F7] px-2 py-0.5 font-mono text-xs font-medium text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100"
+      className="group/copy inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200/80 bg-subtle px-2 py-0.5 font-mono text-xs font-medium text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100"
     >
       <span className="truncate">{value}</span>
       {copied ? (
@@ -261,7 +261,7 @@ export function CompanyDetailsPage() {
 
       {!loading && notFound && !error && (
         <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200/90 bg-white px-6 py-14 text-center shadow-2xs">
-          <span className="mb-3 grid size-12 place-items-center rounded-xl bg-emerald-50 text-[#0b362c] ring-1 ring-emerald-700/15">
+          <span className="mb-3 grid size-12 place-items-center rounded-xl bg-emerald-50 text-brand ring-1 ring-emerald-700/15">
             <Building2 aria-hidden="true" className="size-6" />
           </span>
           <h1 className="text-lg font-semibold text-slate-950">Company not found</h1>
@@ -278,12 +278,12 @@ export function CompanyDetailsPage() {
         <>
           {/* Enhanced organization header */}
           <section className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-            <div className="relative bg-gradient-to-r from-[#0b362c]/[0.05] via-transparent to-emerald-500/[0.05] px-5 py-5 sm:px-6">
+            <div className="relative bg-gradient-to-r from-brand/[0.05] via-transparent to-emerald-500/[0.05] px-5 py-5 sm:px-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-4">
                   <div
                     aria-hidden="true"
-                    className="grid size-13 shrink-0 place-items-center rounded-xl bg-[#0b362c] text-lg font-semibold text-emerald-100 shadow-xs ring-1 ring-emerald-400/25"
+                    className="grid size-13 shrink-0 place-items-center rounded-xl bg-brand text-lg font-semibold text-emerald-100 shadow-xs ring-1 ring-emerald-400/25"
                   >
                     {getCompanyInitial(application.name)}
                   </div>
@@ -333,7 +333,7 @@ export function CompanyDetailsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 divide-y divide-slate-100 border-t border-slate-200/70 bg-[#F9FBFA] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="grid grid-cols-1 divide-y divide-slate-100 border-t border-slate-200/70 bg-faint sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <div className="px-5 py-3 sm:px-6">
                 <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
                   Billing state
@@ -401,7 +401,7 @@ export function CompanyDetailsPage() {
                     className={cn(
                       'inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors',
                       selected
-                        ? 'border-[#0b362c] text-[#0b362c]'
+                        ? 'border-brand text-brand'
                         : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-900',
                     )}
                   >

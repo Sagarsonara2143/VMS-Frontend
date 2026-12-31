@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/playwright-report
+/test-results
+
+# personal AI tool settings
+.claude/settings.local.json
 
 # next.js
 /.next/

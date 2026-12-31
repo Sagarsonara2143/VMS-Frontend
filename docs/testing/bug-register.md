@@ -1,4 +1,6 @@
-# Frontend Bug Register
+# Bug register
+
+Add new bugs with the next number and keep fixed ones. Reporting rules are in the [testing guide](README.md#reporting).
 
 **Date:** 2026-12-29 · **Scope:** Automated refactoring regression suite, static audits, and code review (Phases 1–8). Live browser and backend integration testing were not executed in this CLI session.
 

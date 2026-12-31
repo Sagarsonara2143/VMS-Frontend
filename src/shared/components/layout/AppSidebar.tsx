@@ -45,9 +45,9 @@ function SidebarTooltip({ label, show }: { label: string; show: boolean }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none invisible absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 items-center rounded-md border border-emerald-200/15 bg-[#06221b] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-50 opacity-0 shadow-xl transition-opacity duration-150 group-hover/nav:visible group-hover/nav:opacity-100 lg:flex"
+      className="pointer-events-none invisible absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 items-center rounded-md border border-emerald-200/15 bg-brand-overlay px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-50 opacity-0 shadow-xl transition-opacity duration-150 group-hover/nav:visible group-hover/nav:opacity-100 lg:flex"
     >
-      <span className="absolute -left-1 size-2 rotate-45 border-b border-l border-emerald-200/15 bg-[#06221b]" />
+      <span className="absolute -left-1 size-2 rotate-45 border-b border-l border-emerald-200/15 bg-brand-overlay" />
       <span className="relative">{label}</span>
     </span>
   )
@@ -56,13 +56,13 @@ function SidebarTooltip({ label, show }: { label: string; show: boolean }) {
 
 export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLogout, navigation, navigationActions }: Props) {
   return (
-      <aside className="relative z-20 flex flex-col bg-[#0b362c] text-white lg:sticky lg:top-0 lg:h-svh">
+      <aside className="relative z-20 flex flex-col bg-brand text-white lg:sticky lg:top-0 lg:h-svh">
         {/* Centered Edge Toggle */}
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden size-7 place-items-center rounded-full border border-slate-200/90 bg-white text-[#0b362c] shadow-sm transition-transform hover:scale-105 hover:bg-emerald-50 lg:absolute lg:top-1/2 lg:-right-3.5 lg:z-30 lg:grid lg:-translate-y-1/2"
+          className="hidden size-7 place-items-center rounded-full border border-slate-200/90 bg-white text-brand shadow-sm transition-transform hover:scale-105 hover:bg-emerald-50 lg:absolute lg:top-1/2 lg:-right-3.5 lg:z-30 lg:grid lg:-translate-y-1/2"
         >
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
         </button>
@@ -139,7 +139,7 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
         {/* Desktop Footer */}
         <footer
           className={cn(
-            'mt-auto hidden items-center gap-3 border-t border-white/10 bg-[#082b23]/60 px-3.5 py-3.5 lg:flex',
+            'mt-auto hidden items-center gap-3 border-t border-white/10 bg-brand-shade/60 px-3.5 py-3.5 lg:flex',
             collapsed && 'flex-col gap-2.5 px-2',
           )}
         >
