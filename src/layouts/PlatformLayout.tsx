@@ -6,10 +6,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/features/auth/hooks/useAuth'
 import { ConnectionStatus } from '@/shared/components/feedback/ConnectionStatus'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/shared/components/ui/dialog'
-import { AppLayout } from '@/shared/components/layout/AppLayout'
-import { AppSidebar } from '@/shared/components/layout/AppSidebar'
-import { AppHeader } from '@/shared/components/layout/AppHeader'
-import { cn } from '@/shared/utils/cn'
+import { WorkspaceShell } from '@/shared/components/layout/WorkspaceShell'
 
 const SIDEBAR_STORAGE_KEY = 'vms-platform-sidebar-collapsed'
 
@@ -17,14 +14,6 @@ export function PlatformLayout() {
   const { identity, canManageBilling, isBusy, logout } = useAuth()
   const [companyName, setCompanyName] = useState('')
   const [healthOpen, setHealthOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true'
-    } catch {
-      return false
-    }
-  })
-
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -37,38 +26,27 @@ export function PlatformLayout() {
     return () => { document.title = 'VMS · Sign in' }
   }, [])
 
-  function handleToggleCollapse() {
-    setCollapsed((previous) => {
-      const next = !previous
-      try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)) } catch { /* Storage may be unavailable. */ }
-      return next
-    })
-  }
-
   async function handleLogout() {
     await logout()
     navigate('/login', { replace: true })
   }
 
   return (
-    <AppLayout collapsed={collapsed}
-      sidebar={<AppSidebar collapsed={collapsed} onToggle={handleToggleCollapse}
+    <WorkspaceShell storageKey={SIDEBAR_STORAGE_KEY}
         email={email} roleLabel="Platform Admin" isBusy={isBusy} onLogout={handleLogout}
         navigation={navigation} navigationActions={
           <Dialog open={healthOpen} onOpenChange={setHealthOpen}>
             <div className="group/nav relative shrink-0 lg:shrink">
               <DialogTrigger
-                aria-label={collapsed ? 'System Health' : undefined}
-                className={cn(
-                  'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap text-emerald-50/75 transition-colors hover:bg-white/8 hover:text-white',
-                  collapsed && 'lg:mx-auto lg:size-11 lg:justify-center lg:px-0',
-                )}
+                aria-label="System Health"
+                title="System Health"
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium whitespace-nowrap text-emerald-50/75 transition-colors hover:bg-white/8 hover:text-white"
               >
                 <span className="relative flex shrink-0">
                   <Activity className="size-4.5" aria-hidden="true" />
 
                 </span>
-                <span className={cn('truncate', collapsed && 'lg:hidden')}>System Health</span>
+                <span data-action-label className="truncate">System Health</span>
               </DialogTrigger>
 
             </div>
@@ -78,8 +56,8 @@ export function PlatformLayout() {
               <ConnectionStatus />
             </DialogContent>
           </Dialog>
-        } />}
-      header={<AppHeader breadcrumbs={breadcrumbs} actions={
+        }
+      breadcrumbs={breadcrumbs} headerActions={
           <Dialog>
             <DialogTrigger
               aria-label="Platform help"
@@ -95,8 +73,8 @@ export function PlatformLayout() {
               </DialogDescription>
             </DialogContent>
           </Dialog>
-      } />}>
+      }>
       <Outlet context={setCompanyName} />
-    </AppLayout>
+    </WorkspaceShell>
   )
 }

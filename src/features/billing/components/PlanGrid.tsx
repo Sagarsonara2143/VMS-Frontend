@@ -5,10 +5,12 @@ import { Button } from '@/shared/components/ui/button'
 import { Skeleton } from '@/shared/components/ui/skeleton'
 import type { Plan } from '../client'
 import { PlanCard } from './PlanCard'
+import { AdminPlanCard } from './AdminPlanCard'
 
 const grid = 'grid min-w-0 gap-4 @3xl:grid-cols-2'
 
 type Props = {
+  variant?: 'default' | 'admin'
   plans?: Plan[]
   failure?: string
   empty?: string
@@ -21,7 +23,8 @@ type Props = {
   children: (plan: Plan) => ReactNode
 }
 
-export function PlanGrid({ plans, failure, empty, retry, range, hasNext, page, navigate, disabled, children }: Props) {
+export function PlanGrid({ plans, failure, empty, retry, range, hasNext, page, navigate, disabled, children, variant = 'default' }: Props) {
+  const Card = variant === 'admin' ? AdminPlanCard : PlanCard
   if (failure) return (
     <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4 text-sm">
       <span className="text-destructive">{failure}</span>
@@ -46,7 +49,7 @@ export function PlanGrid({ plans, failure, empty, retry, range, hasNext, page, n
     <>
       {plans.length ? (
         <div className={grid}>
-          {plans.map((plan) => <PlanCard key={plan.id} plan={plan}>{children(plan)}</PlanCard>)}
+          {plans.map((plan) => <Card key={plan.id} plan={plan}>{children(plan)}</Card>)}
         </div>
       ) : (
         <div role="status" className="rounded-xl border border-dashed bg-card px-4 py-9 text-center text-sm text-muted-foreground">
@@ -54,7 +57,7 @@ export function PlanGrid({ plans, failure, empty, retry, range, hasNext, page, n
           {empty ?? 'No plans available. Create a plan under Plans and pricing.'}
         </div>
       )}
-      <Pagination hideSinglePage label="Plan pages" currentPage={page} onPageChange={navigate} range={range}
+      <Pagination hideSinglePage={variant !== 'admin'} label="Plan pages" currentPage={page} onPageChange={navigate} range={range}
         hasPrevious={page > 1} hasNext={hasNext} disabled={disabled} />
     </>
   )

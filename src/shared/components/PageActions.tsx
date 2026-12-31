@@ -1,4 +1,4 @@
-import { Download, Plus } from 'lucide-react'
+import { Download, Plus, Upload } from 'lucide-react'
 import { Button } from './ui/button'
 
 type Action = {
@@ -9,13 +9,16 @@ type Action = {
 type PageActionsProps = {
   csv?: Action & { scope: string; selectedCount?: number }
   primary?: Action & { label: string }
+  importCsv?: Action
 }
 
-export function PageActions({ csv, primary }: PageActionsProps) {
-  if (!csv && !primary) return null
+export function PageActions({ csv, primary, importCsv }: PageActionsProps) {
+  if (!csv && !primary && !importCsv) return null
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      {importCsv && <Button type="button" variant="outline" className="h-11 w-full sm:w-auto"
+        disabled={importCsv.disabled} onClick={importCsv.onClick}><Upload aria-hidden="true" />Import CSV</Button>}
       {csv && (
         <Button
           type="button"

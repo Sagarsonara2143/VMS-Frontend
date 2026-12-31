@@ -4,13 +4,27 @@ import assert from 'node:assert/strict'
 import { profile, signIn, signOut } from '../src/features/auth/session.ts'
 import { randomUUID } from 'node:crypto'
 
+test('profile requires explicit role flags and preserves platform permissions', async t => {
+  let user = { email: 'person@example.org' }
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('/csrf/')) return success({ csrf: randomUUID() })
+    if (url.endsWith('/me/')) return success(user)
+    if (url.endsWith('/logout/')) return success({})
+    return success({ access: randomUUID(), refresh: randomUUID() })
+  })
+  await assert.rejects(profile(), { status: 502 })
+  user = { ...user, can_manage_companies: true, can_manage_billing: true }
+  assert.deepEqual(await profile(), user)
+  await signOut()
+})
+
 test('parallel restore, expiry, login and revocation use the browser contract', async t => {
   let rotations = 0
   let valid = true
   let expired = false
   const csrf = randomUUID()
   let access = randomUUID()
-  const user = { email: 'person@example.org' }
+  const user = { email: 'person@example.org', can_manage_companies: false, can_manage_billing: false }
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const action = url.split('/').at(-2)
     if (action === 'csrf') return success({ csrf })
@@ -39,7 +53,7 @@ test('parallel restore, expiry, login and revocation use the browser contract', 
   assert.equal(rotations, 2)
   await signOut()
   await assert.rejects(profile(), { status: 401 })
-  assert.deepEqual(await signIn({ ...user, password: randomUUID() }), user)
+  assert.deepEqual(await signIn({ email: user.email, password: randomUUID() }), user)
   await signOut()
 })
 

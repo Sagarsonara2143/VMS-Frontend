@@ -33,7 +33,7 @@ test('a refresh belonging to another account cannot load its company list', asyn
   t.mock.method(globalThis, 'fetch', async url => {
     if (url.endsWith('csrf/')) return success({ csrf: randomUUID() })
     if (url.endsWith('refresh/')) return success({ refresh: randomUUID(), access: randomUUID() })
-    if (url.endsWith('me/')) return success({ email: switched ? 'b@example.org' : 'a@example.org' })
+    if (url.endsWith('me/')) return success({ email: switched ? 'b@example.org' : 'a@example.org', can_manage_companies: false, can_manage_billing: false })
     reads++
     return new Response(null, { status: 401 })
   })

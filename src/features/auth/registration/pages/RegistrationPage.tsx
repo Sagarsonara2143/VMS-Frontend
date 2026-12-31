@@ -4,6 +4,7 @@ import { AlertCircle, ArrowLeft, ArrowRight } from 'lucide-react'
 import { VerificationCodeInput } from '@/shared/components/forms/VerificationCodeInput'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
+import { FormFields } from '@/shared/components/forms/FormDialog'
 import { companySteps } from '@/features/tenants/applicationFields'
 import { CompanyFields } from '@/features/tenants/CompanyFields'
 import { StepIndicator } from '@/shared/components/onboarding/StepIndicator'
@@ -69,13 +70,12 @@ export function RegistrationPage({ back }: { back: () => void }) {
 
         {companySteps.map(({ label, names }, index) => (
           <div key={label} hidden={step !== index}>
-            <fieldset
+            <FormFields
               aria-label={label}
               disabled={busy || step !== index}
-              className="m-0 grid min-w-0 grid-cols-1 gap-4 border-0 p-0 sm:grid-cols-2"
             >
               <CompanyFields onCodeChange={codeChanged} errors={errors} names={names} />
-            </fieldset>
+            </FormFields>
           </div>
         ))}
 
@@ -126,7 +126,7 @@ export function RegistrationPage({ back }: { back: () => void }) {
           </Alert>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+        <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
       <button
         type="button"
         disabled={busy || resending}

@@ -44,7 +44,7 @@ export function TextField({ label, labelAction, error, id, type, className, ...p
           aria-describedby={error ? id + '-error' : props['aria-describedby']}
           type={isPassword && visible ? 'text' : type}
           className={cn(
-            'h-12 w-full rounded-lg border-border bg-background px-3.5 text-base font-normal text-foreground shadow-xs md:text-base',
+            'h-11 w-full rounded-md border-border bg-background px-3.5 text-sm font-normal text-foreground shadow-xs',
             (isPassword || isEmail) && 'pl-10',
             isPassword && 'pr-12',
             className,

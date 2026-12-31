@@ -12,13 +12,14 @@ export async function requestJson<T>(
   path: string,
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
-  options: Pick<RequestInit, "method" | "headers" | "body"> = {},
+  options: Pick<RequestInit, "method" | "headers" | "body"> & { timeoutMs?: number } = {},
 ): Promise<T> {
   const url = path.startsWith('/health/') ? path : apiConfig.base + path
-  const deadline = AbortSignal.timeout(apiConfig.timeoutMs)
+  const { timeoutMs = apiConfig.timeoutMs, ...requestOptions } = options
+  const deadline = AbortSignal.timeout(timeoutMs)
   try {
     const response = await fetch(url, {
-      ...options,
+      ...requestOptions,
       credentials: 'same-origin',
       headers: { Accept: 'application/json', ...options.headers },
       signal: AbortSignal.any([signal, deadline]),

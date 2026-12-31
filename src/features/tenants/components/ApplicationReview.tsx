@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import { SubscriptionPanel } from '@/features/billing/Billing'
-import { TextField } from '@/shared/components/forms/TextField'
-import { Button } from '@/shared/components/ui/button'
+import { TextAreaField } from '@/shared/components/forms/TextAreaField'
+import { FormFields, FormActions } from '@/shared/components/forms/FormDialog'
 import { actionFor } from '../applications'
 import { fields } from '../applicationFields'
 import type { Application, Decision } from '../types/application.types'
@@ -77,30 +77,19 @@ export function ApplicationReview({
           onSubmit={(event) => onSubmitDecision(event, { id: application.id, action })}
           className="max-w-xl border-t border-border pt-4"
         >
-          <fieldset disabled={busy} className="m-0 grid gap-4 border-0 p-0">
+          <FormFields disabled={busy}>
             <legend className="mb-1 text-sm font-semibold text-foreground">
               Company status action
             </legend>
-            <TextField
+            <TextAreaField
               id={'reason-' + application.id}
               name="reason"
               label="Decision reason"
               maxLength={300}
               required
             />
-            <Button
-              type="submit"
-              disabled={busy}
-              variant={action === 'suspend' ? 'default' : 'primaryAction'}
-              className={
-                action === 'suspend'
-                  ? 'h-10 w-fit rounded-md bg-destructive px-5 text-sm font-semibold text-destructive-foreground shadow-xs transition-all hover:bg-destructive/90'
-                  : undefined
-              }
-            >
-              {DECISION_LABELS[action]}
-            </Button>
-          </fieldset>
+            <FormActions busy={busy} submitLabel={DECISION_LABELS[action]} destructive={action === 'suspend'} />
+          </FormFields>
         </form>
       )}
     </div>

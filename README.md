@@ -1,5 +1,10 @@
 # VMS Frontend
 
+**Step 7 progress — [Employee CSV import](../VMS-Backend/docs/contracts/employee-import.md).** Employees and hosts now has a shared Import CSV dialog and downloadable UTF-8 template. The shared file/attachment uploader supports drag-and-drop, selected-file details, replace/remove controls and inline errors. Result screens now provide an enabled corrected-file action and directory setup links; uppercase employment statuses are accepted. CSV parsing accepts common header labels and comma, semicolon or tab separators. Up to 100 rows and 256 KiB are accepted; valid rows are created and row errors are shown. Duplicate codes, including repeats within the file, are rejected without overwriting records. Tenant/branch permissions, plan limits and audit writes reuse employee maintenance. 71 database-free backend tests, 20 temporary PostgreSQL checks and 77 frontend tests passed; type-check, lint and build passed. No migrations or packages were added. Browser import acceptance, direct XLSX import, visitor masters, gate QR and guard assignments remain pending.
+
+**Current local foundation verification — [results and commands](../VMS-Backend/docs/foundation-verification.md).** Django checks passed; all recorded migrations are applied and there are no planned migration operations. The restricted runtime role passed directory setup and role/organization/gate RLS metadata checks. 71 database-free backend tests, 20 synthetic PostgreSQL checks and 77 frontend tests passed; frontend type-check, lint and build also passed. Temporary fixtures verified authentication and two-company/branch boundaries without changing application records. Browser acceptance, full deployed-policy verification and pilot approval remain pending. Earlier task notes below describe historical implementation status; migration-pending statements do not describe this verified local database. Next: numbered step 7 organization/gate completion, then step 8 visitor registration.
+
+
 Visitor Management System (VMS) multi-tenant SaaS frontend built with React, TypeScript, Vite, Tailwind CSS v4, shadcn/ui, and React Router DOM.
 **Task 17.1 — Onboarding and checkout corrections.** Invitations and registration share company validation. Provider invitations are audited and limited to 20 requests per hour per administrator and one per recipient per minute. Registration uses a six-digit code valid for ten minutes with five incorrect guesses per issue. A completed resend replaces the old code. Checkout resumes on the reserved plan and cycle. Switching cycles allows comparison only while reserved. Local billing automation now lives under `scripts/database/` in the backend.
 
@@ -12,6 +17,11 @@ Visitor Management System (VMS) multi-tenant SaaS frontend built with React, Typ
 **Task 15 — Paid self-service onboarding.** Register while signed out, verify the administrator email and choose a published monthly or annual plan. The private email link resumes pending payment for seven days. A verified [Stripe subscription](../VMS-Backend/docs/contracts/stripe.md) provisions the company and its administrator automatically. The email setup link lets the administrator set a password once within 30 minutes. Each customer email belongs to one company. Platform super admins use Companies and Plans and pricing without a personal company. No free trials or manual approval.
 
 ## Technology Stack
+
+Platform **Plans and pricing** uses compact administrator cards with a limits
+table, inline modules and management actions in the footer. The billing toggle
+shares a toolbar with Export CSV and Create Plan. `PlansPanel` opts into the admin
+presentation; `/subscribe` retains its existing plan cards and checkout layout.
 
 - **Framework:** React `19.3.1`, TypeScript `~6.0.3` (`strict: true`)
 - **Build tool:** Vite `8.4.5`
@@ -104,6 +114,10 @@ location / { try_files $uri $uri/ /index.html; }
 ```
 
 ## Documentation
+
+- [Frontend cleanup and responsive audit](docs/FRONTEND_CLEANUP_AUDIT.md): removed dead modules, consolidated shared UI and verified mobile/tablet viewports.
+
+Login routes platform company managers to `/platform/companies` and client accounts to `/workspace`, using the explicit permission flags from `/auth/me/`. Saved destinations are accepted only within the account's portal. Platform admins visiting `/workspace` are redirected to the platform portal. The client company picker remains available for membership selection; platform admins do not need tenant memberships. Missing or malformed profile permission flags fail session validation instead of silently selecting the client portal.
 
 - [Frontend Development Guidelines](docs/FRONTEND_DEVELOPMENT_GUIDELINES.md)
 - [Consolidated Refactoring Report](docs/FRONTEND_REFACTORING_REPORT.md)
