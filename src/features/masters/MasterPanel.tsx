@@ -12,6 +12,7 @@ import { TextField } from '@/shared/components/forms/TextField'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { labels, list, listOptions, save, setAccess, type Resource, type Row } from './api'
+import { EmployeeImportDialog } from './EmployeeImportDialog'
 
 type Props = { company: string; grants: string[] }
 type Page = Awaited<ReturnType<typeof list>>
@@ -143,6 +144,7 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
   const [draft, setDraft] = useState('')
   const [rows, setRows] = useState<Page | null>(null)
   const [editing, setEditing] = useState<Row | null | undefined>()
+  const [importOpen, setImportOpen] = useState(false)
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const write = useRef<AbortController | null>(null)
@@ -226,9 +228,12 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
 
   return <div className="@container min-w-0 space-y-4">
     <PageHeader title={labels[resource]} description={description ?? 'Manage your organization directory and access.'}
-      actions={<PageActions primary={editable && rows ? { label: 'Add record', disabled: busy, onClick: () => setEditing(null) } : undefined} />} />
+      actions={<PageActions
+        importCsv={resource === 'employees' && (admin || grants.includes('organization.branch'))
+          ? { disabled: busy || editing !== undefined, onClick: () => setImportOpen(true) } : undefined}
+        primary={editable && rows ? { label: 'Add record', disabled: busy || importOpen, onClick: () => setEditing(null) } : undefined} />} />
     <div className="flex flex-wrap items-center gap-2">
-      <SearchForm id="master-search" name="search" maxLength={100} disabled={busy || editing !== undefined}
+      <SearchForm id="master-search" name="search" maxLength={100} disabled={busy || editing !== undefined || importOpen}
         value={draft} appliedValue={query.search} onValueChange={setDraft} onSearch={term => load(1, term)}
         aria-label={'Search ' + labels[resource].toLowerCase() + ' by name or code'} placeholder="Search by name or code" />
     </div>
@@ -257,5 +262,6 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
       onSubmit={submit} submitLabel="Save record">
       {editing !== undefined && <Editor key={editing?.id ?? 'new'} company={company} resource={resource} row={editing} />}
     </FormDialog>
+    {importOpen && <EmployeeImportDialog company={company} close={() => setImportOpen(false)} imported={() => load(1)} />}
   </div>
 }

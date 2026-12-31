@@ -15,12 +15,12 @@ export function FormFields({ className, ...props }: ComponentProps<'fieldset'>) 
   return <fieldset {...props} className={cn('m-0 grid min-w-0 grid-cols-1 gap-4 border-0 p-0 disabled:opacity-75', className)} />
 }
 
-export function FormActions({ busy = false, disabled = false, submitLabel, busyLabel = 'Saving…', cancelLabel = 'Cancel', onCancel, icon: Icon, destructive = false }: {
-  busy?: boolean; disabled?: boolean; submitLabel: string; busyLabel?: string; cancelLabel?: string; onCancel?: () => void; icon?: LucideIcon; destructive?: boolean
+export function FormActions({ busy = false, disabled = false, submitLabel, busyLabel = 'Saving…', cancelLabel = 'Cancel', onCancel, icon: Icon, destructive = false, onPrimaryAction }: {
+  busy?: boolean; disabled?: boolean; submitLabel: string; busyLabel?: string; cancelLabel?: string; onCancel?: () => void; icon?: LucideIcon; destructive?: boolean; onPrimaryAction?: () => void
 }) {
   return <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
     {onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel} className="h-11 w-full rounded-md px-5 text-sm sm:w-auto">{cancelLabel}</Button>}
-    <Button type="submit" variant={destructive ? 'destructive' : 'primaryAction'} disabled={busy || disabled} className="h-11 w-full rounded-md px-5 text-sm sm:w-auto">
+    <Button type={onPrimaryAction ? 'button' : 'submit'} onClick={onPrimaryAction} variant={destructive ? 'destructive' : 'primaryAction'} disabled={busy || disabled} className="h-11 w-full rounded-md px-5 text-sm sm:w-auto">
       {busy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : Icon && <Icon aria-hidden="true" className="size-4" />}
       {busy ? busyLabel : submitLabel}
     </Button>
@@ -36,6 +36,7 @@ type Props = {
   children: ReactNode
   busy?: boolean
   disabled?: boolean
+  submitDisabled?: boolean
   error?: string
   message?: string
   className?: string
@@ -45,7 +46,7 @@ type Props = {
 } & Omit<ComponentProps<typeof FormActions>, 'onCancel'>
 
 export function FormDialog({ open, onOpenChange, title, description, icon: Icon, children, busy = false, disabled = false,
-  error, message, className, onSubmit, onChange, noValidate, ...actions }: Props) {
+  submitDisabled = false, error, message, className, onSubmit, onChange, noValidate, ...actions }: Props) {
   function close() { if (!busy) onOpenChange(false) }
   return <Dialog open={open} onOpenChange={next => { if (!busy) onOpenChange(next) }}>
     <DialogContent showCloseButton={!busy}
@@ -65,7 +66,7 @@ export function FormDialog({ open, onOpenChange, title, description, icon: Icon,
         <DialogFooter className="m-0 shrink-0 flex-col gap-3 border-t border-border bg-muted/40 px-5 py-4 sm:flex-col sm:px-6">
           {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
           {message && <p role="status" className="w-full text-sm text-primary">{message}</p>}
-          <FormActions {...actions} busy={busy} disabled={disabled} onCancel={close} />
+          <FormActions {...actions} busy={busy} disabled={disabled || submitDisabled} onCancel={close} />
         </DialogFooter>
       </form>
     </DialogContent>

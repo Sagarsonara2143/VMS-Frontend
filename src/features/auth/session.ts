@@ -63,7 +63,7 @@ async function authenticatedRequest<T>(
   path: string,
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
-  write?: { method: 'POST' | 'PATCH'; body: string },
+  write?: { method: 'POST' | 'PATCH'; body: string; timeoutMs?: number },
 ): Promise<T> {
   signal.throwIfAborted()
   const version = generation
@@ -162,6 +162,7 @@ export async function authenticatedPost<T>(
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
   method: 'POST' | 'PATCH' = 'POST',
+  timeoutMs?: number,
 ): Promise<T> {
-  return authenticatedRequest(path, validate, signal, { method, body: JSON.stringify(body) })
+  return authenticatedRequest(path, validate, signal, { method, body: JSON.stringify(body), timeoutMs })
 }

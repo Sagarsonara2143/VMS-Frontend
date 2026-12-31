@@ -143,6 +143,61 @@ test('tenant directory pages provide consistent headings, named search and loadi
   }
 })
 
+test('employee import action follows organization and branch permissions', async () => {
+  const { MasterPanel } = await server.ssrLoadModule('/src/features/masters/MasterPanel.tsx')
+  for (const grants of [['organization.manage'], ['organization.branch']]) {
+    assert.match(render(MasterPanel, { company: 'fixture', resource: 'employees', grants }), /Import CSV/)
+  }
+  assert.doesNotMatch(render(MasterPanel, { company: 'fixture', resource: 'employees', grants: [] }), /Import CSV/)
+  assert.doesNotMatch(render(MasterPanel, { company: 'fixture', resource: 'branches', grants: ['organization.manage'] }), /Import CSV/)
+})
+
+test('employee import summary displays server counts and actionable row errors', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 2, created: 1, rejected: 1,
+    errors: [{ row: 3, errors: { branch_code: ['Choose an assigned branch.'] } }] } })
+  assert.match(html, /1 created · 1 rejected · 2 total/)
+  assert.match(html, /aria-label="Employee import errors"/)
+  assert.match(html, /Choose an assigned branch\./)
+  assert.match(html, /import only those rows/)
+})
+
+test('fully rejected employee imports explain setup requirements and how to retry', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 1, created: 0, rejected: 1,
+    errors: [{ row: 2, errors: { branch_code: ['Unavailable'], department_code: ['Unavailable'], designation_code: ['Unavailable'] } }] } })
+  assert.match(html, /No employees were created/)
+  assert.match(html, /Import corrected CSV/)
+  assert.match(html, /Create an active branch/)
+  assert.match(html, /Create an active department inside that branch/)
+  assert.match(html, /Create an active designation/)
+})
+
+test('result action is an enabled button callback rather than another import submission', async () => {
+  const { FormActions } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+  let resets = 0
+  const props = { submitLabel: 'Import corrected CSV', onPrimaryAction: () => { resets++ }, onCancel() {} }
+  const html = render(FormActions, props)
+  assert.match(html, /Import corrected CSV/)
+  assert.doesNotMatch(html, /type="submit"|disabled=""/)
+  FormActions(props).props.children.at(-1).props.onClick()
+  assert.equal(resets, 1)
+})
+
+test('shared file uploader provides browse, replace, remove and inline error controls', async () => {
+  const { FileUploader } = await server.ssrLoadModule('/src/shared/components/forms/FileUploader.tsx')
+  const props = { id: 'employee-file', label: 'Employee CSV file', accept: '.csv', maxBytes: 262144, onFilesChange() {} }
+  const empty = render(FileUploader, { ...props, files: [] })
+  assert.match(empty, /Drag and drop your file here/)
+  assert.match(empty, /Choose file/)
+  const selected = render(FileUploader, { ...props, files: [new File(['fixture'], 'employees.csv')], error: 'Missing columns: code.' })
+  assert.match(selected, /Replace file/)
+  assert.match(selected, /aria-label="Remove employees.csv"/)
+  assert.match(selected, /aria-describedby="employee-file-error"/)
+  assert.match(selected, /role="alert"[^>]*>Missing columns: code\./)
+  assert.doesNotMatch(selected, /Uploaded/)
+})
+
 test('shared search has no submit button and explains single-character searches', async () => {
   const { SearchForm } = await server.ssrLoadModule('/src/shared/components/forms/SearchForm.tsx')
   const html = render(SearchForm, { value: 'a', appliedValue: '', onValueChange() {}, onSearch() {}, 'aria-label': 'Search records' })
