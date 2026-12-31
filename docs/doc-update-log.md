@@ -20,6 +20,16 @@ More work on the same task on the same day updates its entry instead of adding a
 
 ---
 
+## 2026-12-31 — Old error no longer shown in a new record form
+
+**Changed:** Opening or closing a record form now clears the last message. Before, after a failed save and Cancel, the error stayed on the page and appeared in the next form.
+**Why:** Bug found in the browser check of the merged screens.
+**Files:** `src/features/masters/MasterPanel.tsx`, `tests/master-panel.test.mjs`
+**Docs:** `docs/testing/bug-register.md` (BUG-005), `docs/modules/organization.md`, and the browser check result of the merge entry below
+**Verification:** The 2 new tests failed without the fix and pass with it. `npm run lint` and `npm run build` passed. `npm test` passed, 96 of 96. `npm run check:docs` passed.
+**Browser check:** In Chrome at desktop width with the real backend and synthetic data, on Designations. After a duplicate code and Cancel, the page had no message, and both a new form and an edit form opened without an error. A later save still showed "Changes saved." No console errors.
+**Follow-up:** The role forms already clear the message when they open, but an error stays on the roles page after Cancel.
+
 ## 2026-12-31 — Employee import and shared workspace UI merged into project standards
 
 **Changed:** Merged `main` into `project-standards`. This adds the employee CSV import, `WorkspaceShell`, `FormDialog`, `SearchForm`, `FileUploader`, `CopyChip` and shared CSV helpers by Chitranshi Gourana, and removes unused files. Providers who open `/workspace` now go to the platform area. Conflicts keep the new layouts with the shared dropdowns, option constants, color tokens and on-demand page loading. Record dropdowns stay enabled while loading, so their value is always submitted. Status labels use semantic tokens, so their shades differ slightly from `main`. Removed color tokens that nothing uses.
@@ -27,7 +37,7 @@ More work on the same task on the same day updates its entry instead of adding a
 **Files:** `src/app/routes/`, `src/features/masters/`, `src/features/roles/`, `src/features/tenants/`, `src/features/platform/`, `src/features/auth/`, `src/shared/`, `src/styles/tokens.css`, `eslint.config.js`, `tests/lazy-routes.test.mjs`
 **Docs:** `docs/guides/ui-kit.md`, `docs/guides/development.md`, `docs/modules/`, `docs/known-gaps.md`, `docs/TASK-ROUTER.md`, `Project_docs/Phase1-Implementation-Plan.md`. The cleanup audit moved to `docs/archive/`. Task history from the README and phase documents was not carried over.
 **Verification:** ESLint, the type check, the Vite build and `check-docs.mjs` passed. Node tests passed, 94 of 94, including a new check that providers cannot open the company workspace.
-**Browser check:** not run. The merged screens need one before release: employee import, record forms, roles, company selection, the sidebar at mobile width and status colors.
+**Browser check:** In Chrome with the real backend, a temporary database and synthetic data. Passed: employee import with accepted and rejected rows, wrong file type and missing columns, record forms, branch access, roles, access by role, the provider redirect, active and suspended colors, error messages with the backend stopped, and the mobile sidebar with the keyboard. No horizontal scroll at 375, 768 and 1440 px on 10 screens. No console errors. The company dropdown was checked with a simulated response, because a user can belong to only one company. Found one bug, fixed in the entry above. Not run: Stripe payments, sending an invitation, loading messages, and pending and closed colors.
 **Follow-up:** Lookups load every page of records, see [known gaps](known-gaps.md).
 
 ## 2026-12-31 — Color tokens replace hex values

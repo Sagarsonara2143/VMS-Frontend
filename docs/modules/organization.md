@@ -52,7 +52,8 @@ Contracts: [organization](../../../VMS-Backend/docs/contracts/masters.md), [empl
 - Import is never retried automatically. The server decides what is valid, and the file formats named in the dialog must match the contract.
 - Records are deactivated, not deleted.
 - `CompanyWorkspace` must render `MasterPanel` exactly once. This was [BUG-003](../testing/bug-register.md).
+- Open and close the record form with `showEditor`, which clears the last message. This was [BUG-005](../testing/bug-register.md).
 
 ## Tests
 
-`tests/masters.test.mjs`, `tests/employee-import.test.mjs`, `tests/file-upload.test.mjs`, `tests/roles.test.mjs`
+`tests/masters.test.mjs`, `tests/master-panel.test.mjs`, `tests/employee-import.test.mjs`, `tests/file-upload.test.mjs`, `tests/roles.test.mjs`

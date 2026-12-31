@@ -176,6 +176,12 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
     setQuery({ page, search })
   }
 
+  /** Pass a row to edit, null for a new record, or undefined to close. Drops the last message, so no form opens with an old error. */
+  function showEditor(target: Row | null | undefined) {
+    setNotice('')
+    setEditing(target)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>, target?: Row) {
     event.preventDefault()
     if (busy) return
@@ -223,7 +229,7 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
     { label: 'Status', render: row => <StatusBadge tone={row.is_active ? 'active' : 'closed'} label={row.is_active ? 'Active' : 'Inactive'} /> },
     ...(resource === 'employees' ? [{ label: 'Visitor host', render: (row: Row) => row.is_host ? 'Yes' : 'No' }] : []),
     ...(editable ? [{ label: 'Actions', align: 'right' as const, render: (row: Row) =>
-      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setEditing(row)} aria-label={'Edit ' + row.name}>
+      <Button variant="ghost" size="sm" disabled={busy} onClick={() => showEditor(row)} aria-label={'Edit ' + row.name}>
         <Pencil aria-hidden="true" />Edit
       </Button> }] : []),
   ]
@@ -233,7 +239,7 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
       actions={<PageActions
         importCsv={resource === 'employees' && (admin || grants.includes('organization.branch'))
           ? { disabled: busy || editing !== undefined, onClick: () => setImportOpen(true) } : undefined}
-        primary={editable && rows ? { label: 'Add record', disabled: busy || importOpen, onClick: () => setEditing(null) } : undefined} />} />
+        primary={editable && rows ? { label: 'Add record', disabled: busy || importOpen, onClick: () => showEditor(null) } : undefined} />} />
     <div className="flex flex-wrap items-center gap-2">
       <SearchForm id="master-search" name="search" maxLength={100} disabled={busy || editing !== undefined || importOpen}
         value={draft} appliedValue={query.search} onValueChange={setDraft} onSearch={term => load(1, term)}
@@ -258,7 +264,7 @@ export function MasterPanel({ company, grants, resource, description }: Props & 
       ) : undefined}
       footer={<Pagination label="Record pages" currentPage={query.page} onPageChange={load}
         hasPrevious={!!rows.previous} hasNext={!!rows.next} disabled={busy} />} />}
-    <FormDialog open={editing !== undefined} onOpenChange={open => { if (!open) setEditing(undefined) }}
+    <FormDialog open={editing !== undefined} onOpenChange={open => { if (!open) showEditor(undefined) }}
       title={editing ? 'Edit record' : 'Add record'} description={labels[resource] + ' · Complete the record details below.'}
       busy={busy} error={notice && notice !== 'Changes saved.' ? notice : undefined}
       onSubmit={submit} submitLabel="Save record">

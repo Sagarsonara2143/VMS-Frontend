@@ -12,6 +12,7 @@ Add new bugs with the next number and keep fixed ones. Reporting rules are in th
 | BUG-002 | Styling / Theme | `shadcn init` appended neutral `:root` tokens after `tokens.css`, overriding VMS green `--accent` and `--muted` | High | **FIXED** (Phase 2) | Namespaced semantic tokens as `--vms-*` and preserved legacy VMS variables |
 | BUG-003 | Roles / Masters | Duplicate `<MasterPanel />` rendered inside `RolePanel.tsx` when roles were expanded | Medium | **FIXED** (Phase 5) | Removed duplicate render; guarded by regression test in `tests/routing-security.test.mjs` |
 | BUG-004 | Build / ESLint | `react-refresh/only-export-components` flagged shadcn `buttonVariants`/`badgeVariants` and inline route components | Low | **FIXED** (Phases 2 & 4) | Scoped ESLint override for `ui/` variant exports; moved route wrappers to `RouteViews.tsx` |
+| BUG-005 | Masters | After a failed save and Cancel, the old error appeared in the next record form | Low | **FIXED** (2026-12-31) | Opening or closing a form clears the message; guarded by `tests/master-panel.test.mjs` |
 
 ## Open Bugs
 
