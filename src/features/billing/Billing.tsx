@@ -1,5 +1,5 @@
 import { CalendarDays, CheckCircle2, CreditCard, Info, RefreshCw } from 'lucide-react'
-import { cn } from '@/shared/utils/cn'
+import { StatusBadge } from '@/shared/components/data-display/StatusBadge'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/components/ui/button'
 import { getSubscription, issueCheckout, type Plan } from './client'
@@ -60,19 +60,15 @@ export function SubscriptionPanel({
   return (
     <section className="@container overflow-hidden rounded-xl border border-border bg-card shadow-xs">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 px-5 py-4">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><CreditCard aria-hidden="true" className="size-5" /></span>
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
           <p className="text-xs font-medium text-muted-foreground">Current subscription</p>
-          <h3 className="text-base font-semibold text-foreground">{info.plan_code || 'No plan assigned'}</h3>
+          <h3 className="wrap-anywhere text-base font-semibold text-foreground">{info.plan_code || 'No plan assigned'}</h3>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-        <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium capitalize',
-          info.status === 'active' ? 'bg-success-bg text-success' : 'bg-warning-bg text-warning')}>
-          <span className="size-1.5 rounded-full bg-current" />
-          {info.status}
-        </span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <StatusBadge tone={info.status === 'active' ? 'active' : 'pending'} label={info.status} />
         <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={busy} className="gap-1.5">
           <RefreshCw aria-hidden="true" className="size-3.5" />Refresh
         </Button>

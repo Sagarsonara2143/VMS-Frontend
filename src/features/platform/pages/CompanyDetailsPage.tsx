@@ -1,13 +1,12 @@
+import { CopyChip } from '@/shared/components/data-display/CopyChip'
 import { FormDialog } from '@/shared/components/forms/FormDialog'
 import { TextAreaField } from '@/shared/components/forms/TextAreaField'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
   AlertCircle,
   Building2,
-  Check,
   CheckCircle2,
   Clock,
-  Copy,
   CreditCard,
   FileText,
   ShieldAlert,
@@ -42,39 +41,6 @@ function parseHashTab(hash: string): TabId {
   return 'overview'
 }
 
-function CopyChip({ value, label }: { value: string; label: string }) {
-  const [copied, setCopied] = useState(false)
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 1400)
-    } catch {
-      setCopied(false)
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      aria-label={`Copy ${label}`}
-      className="group/copy inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200/80 bg-[#F6F8F7] px-2 py-0.5 font-mono text-xs font-medium text-slate-800 transition-colors hover:border-slate-300 hover:bg-slate-100"
-    >
-      <span className="truncate">{value}</span>
-      {copied ? (
-        <Check className="size-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-      ) : (
-        <Copy
-          className="size-3 shrink-0 text-slate-400 transition-colors group-hover/copy:text-slate-700"
-          aria-hidden="true"
-        />
-      )}
-    </button>
-  )
-}
-
 function DetailsSkeleton() {
   return (
     <div className="space-y-5" role="status" aria-label="Loading company details">
@@ -83,7 +49,7 @@ function DetailsSkeleton() {
         <Skeleton className="h-9 w-24 rounded-lg" />
       </div>
       <Skeleton className="h-32 w-full rounded-xl" />
-      <Skeleton className="h-11 w-96 rounded-lg" />
+      <Skeleton className="h-11 w-full max-w-96 rounded-lg" />
       <Skeleton className="h-[420px] w-full rounded-xl" />
     </div>
   )

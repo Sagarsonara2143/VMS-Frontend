@@ -54,7 +54,7 @@ export function ConnectionStatus({ className }: { className?: string }) {
     >
       <div role="status" aria-live="polite" className="min-w-0 text-right">
         <strong className="flex items-center justify-end gap-2 font-medium text-muted-foreground">
-          <span aria-hidden="true" className={cn('size-2 rounded-full', dotStyles[state])} />
+          <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', dotStyles[state])} />
           {messages[state][0]}
         </strong>
         {state !== 'connected' && (
@@ -70,7 +70,7 @@ export function ConnectionStatus({ className }: { className?: string }) {
         disabled={state === 'checking'}
         aria-label="Check connection again"
         title="Check connection again"
-        className="grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:text-primary disabled:opacity-50"
+        className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:text-primary disabled:opacity-50"
       >
         <RefreshCw aria-hidden="true" className={cn('size-3.5', state === 'checking' && 'animate-spin')} />
       </button>

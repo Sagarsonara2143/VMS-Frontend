@@ -18,6 +18,11 @@ Visitor Management System (VMS) multi-tenant SaaS frontend built with React, Typ
 
 ## Technology Stack
 
+Platform **Plans and pricing** uses compact administrator cards with a limits
+table, inline modules and management actions in the footer. The billing toggle
+shares a toolbar with Export CSV and Create Plan. `PlansPanel` opts into the admin
+presentation; `/subscribe` retains its existing plan cards and checkout layout.
+
 - **Framework:** React `19.3.1`, TypeScript `~6.0.3` (`strict: true`)
 - **Build tool:** Vite `8.4.5`
 - **Routing:** React Router DOM `7.18.8`
@@ -109,6 +114,10 @@ location / { try_files $uri $uri/ /index.html; }
 ```
 
 ## Documentation
+
+- [Frontend cleanup and responsive audit](docs/FRONTEND_CLEANUP_AUDIT.md): removed dead modules, consolidated shared UI and verified mobile/tablet viewports.
+
+Login routes platform company managers to `/platform/companies` and client accounts to `/workspace`, using the explicit permission flags from `/auth/me/`. Saved destinations are accepted only within the account's portal. Platform admins visiting `/workspace` are redirected to the platform portal. The client company picker remains available for membership selection; platform admins do not need tenant memberships. Missing or malformed profile permission flags fail session validation instead of silently selecting the client portal.
 
 - [Frontend Development Guidelines](docs/FRONTEND_DEVELOPMENT_GUIDELINES.md)
 - [Consolidated Refactoring Report](docs/FRONTEND_REFACTORING_REPORT.md)

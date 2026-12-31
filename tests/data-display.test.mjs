@@ -238,3 +238,28 @@ test('tenant billing page uses a page heading and the shared card presentation',
   assert.match(html, /data-slot="card"/)
   assert.match(html, /Customer portal/)
 })
+
+test('shared company metrics retain total counts, selected filters and disabled actions', async () => {
+  const { CompanySummary } = await server.ssrLoadModule('/src/features/platform/components/CompanySummary.tsx')
+  const selected = []
+  const props = { totals: { active: 12, pending: 3, suspended: 1, closed: 0 }, status: 'active', disabled: false, select: value => selected.push(value) }
+  const html = render(CompanySummary, props)
+  assert.equal((html.match(/<button\b/g) ?? []).length, 5)
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1)
+  assert.match(html, />16<\/strong>/)
+  const cards = CompanySummary(props).props.children
+  cards.find(card => card.props.label === 'Active clients').props.onClick()
+  cards.find(card => card.props.label === 'Onboarding').props.onClick()
+  assert.deepEqual(selected, ['', 'pending'])
+  assert.equal((render(CompanySummary, { ...props, disabled: true }).match(/disabled=""/g) ?? []).length, 5)
+})
+
+test('shared status badges expose labels and copy chips have named controls and live feedback', async () => {
+  const { StatusBadge } = await server.ssrLoadModule('/src/shared/components/data-display/StatusBadge.tsx')
+  const { CopyChip } = await server.ssrLoadModule('/src/shared/components/data-display/CopyChip.tsx')
+  assert.match(render(StatusBadge, { tone: 'active', label: 'Validated' }), /data-status="active"[^>]*>.*Validated/s)
+  const html = render(CopyChip, { value: 'acme', label: 'company code' })
+  assert.match(html, /aria-label="Copy company code"/)
+  assert.match(html, /role="status"/)
+  assert.match(html, />acme<\/span>/)
+})

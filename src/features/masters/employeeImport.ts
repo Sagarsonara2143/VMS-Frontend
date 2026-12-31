@@ -1,5 +1,6 @@
 import { authenticatedPost } from '../auth/session.ts'
 import { isRecord } from '../../shared/services/api/errors.ts'
+import { downloadCsv } from '../../shared/utils/csv.ts'
 
 export const employeeImportMaxRows = 100
 export const importDirectoryResources = ['branches', 'departments', 'designations'] as const
@@ -40,9 +41,5 @@ export function importEmployees(company: string, csv: string, signal: AbortSigna
 }
 
 export function downloadEmployeeTemplate() {
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob(['\uFEFF', employeeImportColumns.join(','), '\r\n'], { type: 'text/csv;charset=utf-8' }))
-  link.download = 'vms-employee-import.csv'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  downloadCsv('vms-employee-import.csv', employeeImportColumns.join(',') + '\r\n')
 }

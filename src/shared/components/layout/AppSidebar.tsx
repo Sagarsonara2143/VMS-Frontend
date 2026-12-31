@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/components/ui/tooltip'
+import type { ReactElement, ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react'
 import { Link, matchPath, useLocation } from 'react-router-dom'
 import { cn } from '@/shared/utils/cn'
@@ -43,20 +44,12 @@ function VmsMark() {
   )
 }
 
-function SidebarTooltip({ label, show }: { label: string; show: boolean }) {
-  if (!show) return null
-
-  return (
-    <span
-      role="tooltip"
-      className="pointer-events-none invisible absolute top-1/2 left-full z-50 ml-3 hidden -translate-y-1/2 items-center rounded-md border border-emerald-200/15 bg-[#06221b] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-emerald-50 opacity-0 shadow-xl transition-opacity duration-150 group-hover/nav:visible group-hover/nav:opacity-100 lg:flex"
-    >
-      <span className="absolute -left-1 size-2 rotate-45 border-b border-l border-emerald-200/15 bg-[#06221b]" />
-      <span className="relative">{label}</span>
-    </span>
-  )
+function SidebarTooltip({ label, show, children }: { label: string; show: boolean; children: ReactElement }) {
+  if (!show) return children
+  return <Tooltip><TooltipTrigger asChild>{children}</TooltipTrigger>
+    <TooltipContent side="right" sideOffset={12}>{label}</TooltipContent>
+  </Tooltip>
 }
-
 
 export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLogout, navigation, navigationActions, workspaceLabel = 'Platform', activePath, onNavigate, onClose }: Props) {
   const { pathname } = useLocation()
@@ -105,11 +98,11 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
         {/* Navigation */}
         <nav
           aria-label={workspaceLabel}
-          className="flex min-h-0 flex-1 flex-col items-stretch gap-1.5 overflow-y-auto px-3 py-5 lg:overflow-visible"
+          className="flex min-h-0 flex-1 flex-col items-stretch gap-1.5 overflow-y-auto overscroll-contain px-3 py-5"
         >
           {navigation.map(({ path, label, icon: Icon, end }) => (
-            <div key={path} className="group/nav relative shrink-0 lg:shrink">
-              <Link
+            <div key={path} className="group/nav relative shrink-0">
+              <SidebarTooltip label={label} show={collapsed}><Link
                 to={path}
                 aria-current={isActive(path, end) ? 'page' : undefined}
                 onClick={event => {
@@ -128,8 +121,7 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
               >
                 <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                 <span className={cn('truncate', collapsed && 'lg:hidden')}>{label}</span>
-              </Link>
-              <SidebarTooltip label={label} show={collapsed} />
+              </Link></SidebarTooltip>
             </div>
           ))}
 
@@ -147,10 +139,9 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
           )}
         >
           <div className="group/nav relative flex items-center">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-300/20 text-sm font-semibold text-emerald-200">
+            <SidebarTooltip label={email || roleLabel} show={collapsed}><span tabIndex={collapsed ? 0 : undefined} aria-label={email || roleLabel} className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-300/20 text-sm font-semibold text-emerald-200">
               {email.slice(0, 1).toUpperCase() || 'U'}
-            </span>
-            <SidebarTooltip label={email || roleLabel} show={collapsed} />
+            </span></SidebarTooltip>
           </div>
 
           <div className={cn('min-w-0 flex-1', collapsed && 'hidden')}>
@@ -161,7 +152,7 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
           </div>
 
           <div className="group/nav relative flex items-center">
-            <button
+            <SidebarTooltip label="Sign out" show={collapsed}><button
               type="button"
               aria-label="Sign out"
               disabled={isBusy}
@@ -169,8 +160,7 @@ export function AppSidebar({ collapsed, onToggle, email, roleLabel, isBusy, onLo
               className="flex shrink-0 items-center justify-center rounded-lg p-2 text-emerald-100/75 transition-colors hover:bg-rose-500/20 hover:text-rose-100 disabled:opacity-50"
             >
               <LogOut className="size-[18px]" aria-hidden="true" />
-            </button>
-            <SidebarTooltip label="Sign out" show={collapsed} />
+            </button></SidebarTooltip>
           </div>
         </footer>
       </aside>
