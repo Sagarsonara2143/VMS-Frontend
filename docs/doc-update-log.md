@@ -20,15 +20,15 @@ More work on the same task on the same day updates its entry instead of adding a
 
 ---
 
-## 2026-12-31 — Old error no longer shown in a new record form
+## 2026-12-31 — Old errors no longer stay after a form is closed
 
-**Changed:** Opening or closing a record form now clears the last message. Before, after a failed save and Cancel, the error stayed on the page and appeared in the next form.
+**Changed:** Opening or closing a record form or a role form now clears the last message. Before, after a failed save and Cancel, the error stayed on the page, and in record forms it also appeared in the next form.
 **Why:** Bug found in the browser check of the merged screens.
-**Files:** `src/features/masters/MasterPanel.tsx`, `tests/master-panel.test.mjs`
-**Docs:** `docs/testing/bug-register.md` (BUG-005), `docs/modules/organization.md`, and the browser check result of the merge entry below
-**Verification:** The 2 new tests failed without the fix and pass with it. `npm run lint` and `npm run build` passed. `npm test` passed, 96 of 96. `npm run check:docs` passed.
-**Browser check:** In Chrome at desktop width with the real backend and synthetic data, on Designations. After a duplicate code and Cancel, the page had no message, and both a new form and an edit form opened without an error. A later save still showed "Changes saved." No console errors.
-**Follow-up:** The role forms already clear the message when they open, but an error stays on the roles page after Cancel.
+**Files:** `src/features/masters/MasterPanel.tsx`, `src/features/roles/RolePanel.tsx`, `tests/master-panel.test.mjs`, `tests/role-panel.test.mjs`, `tests/mount.mjs`
+**Docs:** `docs/testing/bug-register.md` (BUG-005), `docs/testing/README.md`, `docs/modules/organization.md`, and the browser check result of the merge entry below
+**Verification:** The 4 new tests failed without the fixes and pass with them. `npm run lint` and `npm run build` passed. `npm test` passed, 98 of 98. `npm run check:docs` passed.
+**Browser check:** In Chrome at desktop width with the real backend and synthetic data, on Designations. After a duplicate code and Cancel, the page had no message, and both a new form and an edit form opened without an error. A later save still showed "Changes saved." On Roles and access, the page had no message after Cancel for a duplicate role name and for an unknown member, and a later change still showed "Assignment updated." No console errors.
+**Follow-up:** none
 
 ## 2026-12-31 — Employee import and shared workspace UI merged into project standards
 

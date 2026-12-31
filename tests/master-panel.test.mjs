@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import test, { after } from 'node:test'
-import * as React from 'react'
 import { createServer } from 'vite'
+import { find, mount, settle } from './mount.mjs'
 import { success } from './responses.mjs'
 
 const server = await createServer({
@@ -16,58 +16,6 @@ const { MasterPanel } = await server.ssrLoadModule('/src/features/masters/Master
 const { FormDialog } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
 const { PageHeader } = await server.ssrLoadModule('/src/shared/components/PageHeader.tsx')
 const { DataTable } = await server.ssrLoadModule('/src/shared/components/data-display/DataTable.tsx')
-
-/** Keeps hook state between renders, so events can be tested without a browser. Child components are not rendered. */
-function mount(component, props) {
-  const internals = React.__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE
-  const slots = []
-  let index = 0
-  let effects = []
-  const slot = create => {
-    const at = index++
-    if (!(at in slots)) slots[at] = create()
-    return at
-  }
-  const dispatcher = {
-    useState(initial) {
-      const at = slot(() => typeof initial === 'function' ? initial() : initial)
-      return [slots[at], next => { slots[at] = typeof next === 'function' ? next(slots[at]) : next }]
-    },
-    useRef: initial => slots[slot(() => ({ current: initial }))],
-    useEffect(run, deps) {
-      const at = slot(() => ({}))
-      const previous = slots[at]
-      if (previous.deps?.every((value, i) => Object.is(value, deps[i]))) return
-      slots[at] = { deps }
-      effects.push(() => { previous.cleanup?.(); slots[at].cleanup = run() })
-    },
-  }
-  return {
-    render() {
-      const outer = internals.H
-      internals.H = dispatcher
-      index = 0
-      effects = []
-      let tree
-      try { tree = component(props) } finally { internals.H = outer }
-      effects.forEach(run => run())
-      return tree
-    },
-  }
-}
-
-function find(node, match) {
-  if (Array.isArray(node)) {
-    for (const child of node) {
-      const found = find(child, match)
-      if (found) return found
-    }
-    return undefined
-  }
-  if (!node?.props) return undefined
-  return match(node) ? node : find(node.props.children, match)
-}
-const settle = () => new Promise(resolve => setTimeout(resolve, 20))
 
 async function failedSave(t) {
   const row = { id: randomUUID(), name: 'Main Gate', code: 'G1', is_active: true }

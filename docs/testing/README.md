@@ -35,7 +35,7 @@ A failed check blocks merging only when the job "Quality, tests and build" is re
 
 Node does not know the `@/` alias. A module that a test imports directly, and everything it imports at runtime, needs relative paths with the `.ts` extension. Type-only imports are not affected.
 
-Mock `fetch` with the `success` and `failure` helpers in `tests/responses.mjs`. They match the backend response envelope.
+Mock `fetch` with the `success` and `failure` helpers in `tests/responses.mjs`. They match the backend response envelope. To test events in a component without a browser, use `mount` and `find` in `tests/mount.mjs`.
 
 ## Mandatory scenarios
 

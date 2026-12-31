@@ -52,6 +52,12 @@ export function RolePanel({ company }: { company: string }) {
     setQuery({ number })
   }
 
+  /** Pass null to close. Drops the last message, so an old error never stays behind. */
+  function showEditor(target: 'create' | 'assign' | null) {
+    setNotice('')
+    setEditor(target)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || !page) return
@@ -117,8 +123,8 @@ export function RolePanel({ company }: { company: string }) {
       {page && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {assignable.length > 0 && <Button variant="outline" disabled={busy} onClick={() => { setNotice(''); setEditor('assign') }}><UserRoundCog />Manage member</Button>}
-            <PageActions primary={can(grants, 'roles.create') ? { label: 'Create role', disabled: busy, onClick: () => { setNotice(''); setEditor('create') } } : undefined} />
+            {assignable.length > 0 && <Button variant="outline" disabled={busy} onClick={() => showEditor('assign')}><UserRoundCog />Manage member</Button>}
+            <PageActions primary={can(grants, 'roles.create') ? { label: 'Create role', disabled: busy, onClick: () => showEditor('create') } : undefined} />
           </div>
           <DataTable label="Company roles" rows={page.results} rowKey={row => row.id} empty="No roles found."
             columns={[
@@ -129,7 +135,7 @@ export function RolePanel({ company }: { company: string }) {
             footer={<Pagination label="Role pages" currentPage={query.number} onPageChange={navigate}
               hasPrevious={!!page.previous} hasNext={!!page.next} disabled={busy} />} />
 
-          {can(grants, 'roles.create') && <FormDialog open={editor === 'create'} onOpenChange={open => { if (!open) setEditor(null) }}
+          {can(grants, 'roles.create') && <FormDialog open={editor === 'create'} onOpenChange={open => { if (!open) showEditor(null) }}
             title="Create custom role" description="Choose the permissions available to this role." busy={busy} error={notice}
             onSubmit={submit} submitLabel="Create role">
             <TextField id="role-name" name="name" label="Role name" maxLength={100} required />
@@ -137,7 +143,7 @@ export function RolePanel({ company }: { company: string }) {
               {grants.map(code => <FormCheckbox key={code} name={code} label={capabilities[code]} defaultChecked={code === 'roles.view'} />)}
             </div>
           </FormDialog>}
-          {assignable.length > 0 && <FormDialog open={editor === 'assign'} onOpenChange={open => { if (!open) setEditor(null) }}
+          {assignable.length > 0 && <FormDialog open={editor === 'assign'} onOpenChange={open => { if (!open) showEditor(null) }}
             title="Manage an existing member" description="Grant or revoke a company role for a member." busy={busy} error={notice}
             onSubmit={submit} submitLabel="Apply change">
             <TextField id="member-email" name="email" label="Member email" type="email" required />
