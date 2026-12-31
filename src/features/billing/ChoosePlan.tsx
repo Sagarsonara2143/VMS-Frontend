@@ -1,11 +1,10 @@
 import { PlanCard } from './components/PlanCard'
-import { Pagination } from '@/shared/components/data-display/Pagination'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Check, Clock, CreditCard, RefreshCw } from 'lucide-react'
 import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Button } from '@/shared/components/ui/button'
 import { ApiError } from '@/shared/services/api/client'
-import { offers, pay, type Plan } from './client'
+import { offers, pay, resumeSelection, type Plan } from './client'
 
 function problem(cause: unknown) {
   if (cause instanceof ApiError) {
@@ -31,7 +30,6 @@ export function ChoosePlan({ token }: { token: string }) {
     element?.scrollBy({ left: direction * (element.firstElementChild?.getBoundingClientRect().width ?? 300), behavior: 'smooth' })
   }
   const [cycle, setCycle] = useState<Plan['cycle']>('monthly')
-  const [page, setPage] = useState(1)
   const [retry, setRetry] = useState(0)
   const [data, setData] = useState<Awaited<ReturnType<typeof offers>>>()
   const [selected, setSelected] = useState<Plan>()
@@ -43,7 +41,7 @@ export function ChoosePlan({ token }: { token: string }) {
     const observer = new ResizeObserver(measureCards)
     observer.observe(element)
     return () => observer.disconnect()
-  }, [data])
+  }, [data, cycle])
 
 
   useEffect(() => {
@@ -59,14 +57,15 @@ export function ChoosePlan({ token }: { token: string }) {
         plans.push(...result.results)
         next = result.has_next
       }
-      const results = plans.filter((plan) => plan.cycle === cycle)
-      return { ...first, results, has_next: false }
+      const catalog = { ...first, results: plans, has_next: false }
+      return { catalog, ...resumeSelection(catalog) }
     }
     loadOffers().then(
       (result) => {
         if (active) {
-          setData(result)
-          setSelected(result.results.find((plan) => plan.id === result.reserved_plan_id) ?? result.results[0])
+          setData(result.catalog)
+          setCycle(result.cycle)
+          setSelected(result.selected)
         }
       },
       (cause) => {
@@ -83,18 +82,27 @@ export function ChoosePlan({ token }: { token: string }) {
     return () => {
       active = false
     }
-  }, [token, page, retry, cycle])
+  }, [token, retry])
 
-  function load(next: number) {
+  const visible = data?.results.filter(plan => plan.cycle === cycle) ?? []
+  function switchCycle(value: Plan['cycle']) {
+    if (!data || cycle === value) return
+    setCycle(value)
+    setError('')
+    setSelected(data.results.find(plan => plan.cycle === value &&
+      (!data.reserved_plan_id || data.reserved_plan_id === plan.id)))
+    carousel.current?.scrollTo({ left: 0 })
+  }
+
+  function load() {
     setData(undefined)
     setSelected(undefined)
     setError('')
-    setPage(next)
     setRetry((value) => value + 1)
   }
 
   async function checkout() {
-    if (!selected || busy) return
+    if (!selected || busy || (data?.reserved_plan_id && selected.id !== data.reserved_plan_id)) return
     setBusy(true)
     setError('')
     try {
@@ -111,20 +119,14 @@ export function ChoosePlan({ token }: { token: string }) {
       {(['monthly', 'annual'] as const).map((value) => (
         <Button key={value} type="button" size="sm" disabled={busy}
           variant={cycle === value ? 'default' : 'ghost'} aria-pressed={cycle === value}
-          className="rounded-full px-4" onClick={() => {
-            if (cycle === value) return
-            setData(undefined)
-            setSelected(undefined)
-            setError('')
-            setCycle(value)
-          }}>
+          className="rounded-full px-4" onClick={() => switchCycle(value)}>
           {value === 'monthly' ? 'Monthly' : 'Yearly'}
         </Button>
       ))}
     </div>
   )
 
-  if (!data?.results.length) {
+  if (!data || !visible.length) {
     const loading = !data && !error
     const cycleName = cycle === 'annual' ? 'yearly' : 'monthly'
     return (
@@ -146,9 +148,9 @@ export function ChoosePlan({ token }: { token: string }) {
           </p>
           {!loading && <div className="mt-5 flex flex-wrap justify-center gap-2">
             {!error && <Button type="button" onClick={() => {
-              setData(undefined); setSelected(undefined); setCycle(cycle === 'annual' ? 'monthly' : 'annual')
+              switchCycle(cycle === 'annual' ? 'monthly' : 'annual')
             }} className="h-10 w-auto px-4">View {cycle === 'annual' ? 'monthly' : 'yearly'} plans</Button>}
-            <Button type="button" variant="outline" onClick={() => load(1)} className="h-10 w-auto gap-2 px-4">
+            <Button type="button" variant="outline" onClick={load} className="h-10 w-auto gap-2 px-4">
               <RefreshCw aria-hidden="true" className="size-4" />{error ? 'Try again' : 'Check again'}
             </Button>
           </div>}
@@ -170,7 +172,9 @@ export function ChoosePlan({ token }: { token: string }) {
       </div>
 
       {data.reserved_plan_id && <p className="rounded-md border bg-muted/50 p-3 text-sm text-muted-foreground">
-        Checkout has already started for the selected plan. Other plans are shown for comparison. Continue to Stripe to resume your payment.
+        Your checkout is reserved. Other plans are shown for comparison only.
+        {!selected && <button type="button" className="ml-2 font-semibold underline"
+          onClick={() => switchCycle(resumeSelection(data).cycle)}>Return to reserved plan</button>}
       </p>}
       <div className="@container [&_article]:min-h-0 [&_article>div]:space-y-3 [&_article>div]:p-4 [&_article_dl]:gap-1.5 [&_article_ul]:gap-1.5 [&_article_h3]:text-xl">
         <div className="relative">
@@ -183,7 +187,7 @@ export function ChoosePlan({ token }: { token: string }) {
         <div ref={carousel} onScroll={measureCards} role="region" aria-label="Available subscription plans"
           tabIndex={0} className="flex min-w-0 snap-x snap-mandatory gap-5 overflow-x-auto px-1 pt-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 
-          {data.results.map((plan) => (
+          {visible.map((plan) => (
             <div key={plan.id} className={plan.id === selected?.id ? 'w-[290px] max-w-[90%] shrink-0 snap-start rounded-xl ring-1 ring-primary' : 'w-[290px] max-w-[90%] shrink-0 snap-start'}>
               <PlanCard plan={plan}>
                 <Button type="button" variant={plan.id === selected?.id ? 'default' : 'outline'}
@@ -199,9 +203,6 @@ export function ChoosePlan({ token }: { token: string }) {
         </div>
       </div>
 
-      <Pagination label="Plan pages" currentPage={page} onPageChange={load}
-        hasPrevious={page > 1} hasNext={!!data.has_next} disabled={busy} />
-
       {error && (
         <div className="space-y-2">
           <Alert variant="destructive" className="border-destructive/20 bg-(--alert-bg)">
@@ -209,7 +210,7 @@ export function ChoosePlan({ token }: { token: string }) {
           </Alert>
           <button
             type="button"
-            onClick={() => load(1)}
+            onClick={load}
             className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             Reload plans

@@ -1,8 +1,41 @@
-.tenant-home .platform-bar button { display: flex; align-items: center; gap: .5rem; border-radius: .5rem; }
-.tenant-home .platform-bar button[aria-current] { background: var(--primary); color: var(--primary-foreground); }
-.tenant-home .platform-bar nav { margin: 2rem 0 1.5rem; gap: .16rem; }
-.tenant-home .platform-bar nav button { padding: .77rem; text-align: left; }
-.tenant-home .platform-bar svg { flex-shrink: 0; }
+.company-rail {
+  display: flex; flex-direction: column; height: 100%; padding: 1rem .85rem;
+  color: #ecfcf6; background: radial-gradient(ellipse at -40% 94%, #175a50, transparent 44%), var(--deep);
+  font-size: .88rem; overflow-y: auto;
+}
+.company-brand, .company-account, .company-rail a, .company-rail button {
+  display: flex; align-items: center; gap: .8rem;
+}
+.company-brand { padding: .55rem .8rem 1.7rem; font-size: 1.65rem; font-weight: 800; letter-spacing: -.055em; }
+.company-rail nav { flex: 1 0 auto; padding-bottom: 1.25rem; }
+.company-rail small {
+  display: block; padding: .5rem .85rem; color: #a6cec2; text-transform: uppercase;
+  letter-spacing: .16em; font-weight: 700; font-size: .66rem;
+}
+.company-rail a, .company-rail footer button {
+  min-height: 2.85rem; width: 100%; padding: .65rem .85rem; border-radius: .75rem;
+  font-weight: 550; margin-block: .18rem; text-decoration: none;
+}
+.company-rail a:hover, .company-rail button:hover { background: #ffffff14; }
+.company-rail a[aria-current] { background: var(--mint); color: var(--deep); }
+.company-rail :focus-visible { outline: 2px solid white; outline-offset: 1px; }
+.company-rail footer { border-top: 1px solid #ffffff24; padding-top: .9rem; }
+.company-account { padding: .35rem .65rem .6rem; font-size: .79rem; }
+.company-account span {
+  background: #d5f8ea; color: var(--deep); border-radius: 50%; width: 2.35rem; height: 2.35rem;
+  display: grid; place-items: center; font-size: 1rem; font-weight: 700; flex-shrink: 0;
+}
+.company-account p { color: #bed9d2; margin-top: .15rem; }
+.company-drawer { margin: 0; height: 100dvh; max-height: none; width: min(19rem,90vw); padding: 0; }
+.company-drawer::backdrop { background: #061e24a6; }
+body:has(.company-drawer[open]) { overflow: hidden; }
+.tenant-title h1 { font-weight: 750; font-size: clamp(1.7rem, 2.6vw, 2.4rem); line-height: 1.18; letter-spacing: -.045em; }
+.tenant-title button { color: var(--accent); font-weight: 600; font-size: .88rem; padding: .65rem .4rem; }
+.tenant-home h2 { font-weight: 700; line-height: 1.25; }
+.tenant-home .tenant-banner p, .tenant-detail p { margin-top: .75rem; }
+.tenant-detail p { color: var(--muted); font-size: .94rem; }
+.tenant-detail .text-action { color: var(--accent); font-weight: 600; margin-top: 1rem; }
+.tenant-home button:enabled, .company-rail button:enabled { cursor: pointer; }
 .tenant-home .workspace { overflow-wrap: anywhere; }
 .tenant-home .workspace > header { margin-bottom: 1.6rem; }
 .tenant-title, .tenant-title button, .tenant-banner button, .tenant-plan,
@@ -13,19 +46,19 @@
 .tenant-title { margin-bottom: 1.4rem; }
 .tenant-title button { flex-shrink: 0; }
 .tenant-title small, .tenant-banner small {
-  display: block; letter-spacing: .15em; color: var(--primary); font-size: .71rem;
+  display: block; letter-spacing: .15em; color: var(--accent); font-size: .71rem;
   font-weight: 700; text-transform: uppercase; margin-bottom: .35rem;
 }
 .tenant-banner {
   color: white; padding: clamp(1.3rem, 2.4vw, 2.2rem); border-radius: 1.25rem;
   background: linear-gradient(95deg, #0b3438 15%, #10564e 53%, transparent 81%),
-    url('/arrival.svg') right 60% / 47% auto no-repeat, var(--primary);
+    url('/arrival.svg') right 60% / 47% auto no-repeat, var(--accent);
 }
-.tenant-banner small { color: var(--primary-foreground); }
+.tenant-banner small { color: var(--mint); }
 .tenant-banner h2 { font-size: clamp(1.45rem, 2.2vw, 2.25rem); margin: 0; letter-spacing: -.04em; }
 .tenant-home .tenant-banner p { color: #d2e5de; max-width: 56%; font-size: .94rem; }
 .tenant-banner button {
-  background: var(--primary-foreground); border: none; color: var(--primary); border-radius: .7rem;
+  background: var(--mint); border: none; color: var(--accent); border-radius: .7rem;
   padding: .78rem 1rem; font-size: .9rem; font-weight: 650; margin-top: 1.1rem;
 }
 .tenant-banner button:hover { background: white; }
@@ -36,39 +69,27 @@
   border: 1px solid #dce6e3; border-radius: 1rem; padding: 1.3rem;
   background: white; box-shadow: 0 3px 9px #16394205; min-width: 0;
 }
-.tenant-stats button { text-align: left; color: var(--muted-foreground); font-size: .9rem; }
-.tenant-stats button:hover { border-color: #67bba3; box-shadow: 0 6px 18px var(--border); }
-.tenant-stats span { color: var(--foreground); font-weight: 600; text-transform: capitalize; margin-bottom: .65rem; }
+.tenant-stats button { text-align: left; color: var(--muted); font-size: .9rem; }
+.tenant-stats button:hover { border-color: #67bba3; box-shadow: 0 6px 18px var(--line); }
+.tenant-stats span { color: var(--ink); font-weight: 600; text-transform: capitalize; margin-bottom: .65rem; }
 .tenant-stats svg:first-child { color: #127058; background: #ddf7ed; border-radius: .65rem; padding: .55rem; width: 2.35rem; height: 2.35rem; }
 .tenant-stats button:nth-child(2) svg:first-child { color: #365998; background: #e8efff; }
 .tenant-stats button:last-child svg:first-child { color: #995520; background: #fff0d9; }
-.tenant-stats svg:last-child { margin-left: auto; color: var(--muted-foreground); }
-.tenant-stats strong { font-size: 2rem; color: var(--foreground); }
-.tenant-stats progress { display: block; width: 100%; height: .55rem; accent-color: var(--primary); margin-top: .55rem; }
+.tenant-stats svg:last-child { margin-left: auto; color: var(--muted); }
+.tenant-stats strong { font-size: 2rem; color: var(--ink); }
+.tenant-stats progress { display: block; width: 100%; height: .55rem; accent-color: var(--accent); margin-top: .55rem; }
 .tenant-panel h2 { font-size: 1.12rem; margin: 0 0 1rem; }
 .tenant-detail .tenant-panel > button {
   width: 100%; border: 0; border-top: 1px solid #edf1ef; background: none;
-  padding: .84rem 0; font-size: .91rem; color: var(--foreground); text-align: left;
+  padding: .84rem 0; font-size: .91rem; color: var(--ink); text-align: left;
 }
-.tenant-detail .tenant-panel > button:hover { color: var(--primary); background: var(--muted); }
+.tenant-detail .tenant-panel > button:hover { color: var(--accent); background: var(--wash); }
 .tenant-panel button b { margin-left: auto; }
-.tenant-plan { border-top: 1px solid var(--border); padding-top: 1rem; }
+.tenant-plan { border-top: 1px solid var(--line); padding-top: 1rem; }
 .tenant-plan span { background: #dcf8ec; color: #105542; padding: .3rem .7rem; border-radius: 1rem; text-transform: capitalize; }
 .tenant-panel form { max-width: 40rem; }
-.tenant-panel article { border-top: 1px solid var(--border); padding: 1rem 0; }
+.tenant-panel article { border-top: 1px solid var(--line); padding: 1rem 0; }
 .tenant-panel summary { cursor: pointer; }
-.tenant-home .mobile-profile { display: none; }
-.tenant-home .platform-bar nav select { display: none; }
-@media (max-width: 950px) {
-  .tenant-home .platform-bar nav select { display: block; min-height: 2.8rem; padding: .65rem; }
-  .tenant-home .platform-bar nav button, .tenant-home .platform-bar footer button:first-child { display: none; }
-  .tenant-home .platform-bar nav { margin: 0; flex-wrap: nowrap; overflow-x: auto; }
-  .tenant-home .platform-bar nav button { flex-shrink: 0; }
-  .tenant-home .platform-bar footer { display: flex; }
-  .tenant-home .mobile-profile { display: block; font-size: .82rem; }
-  .tenant-home .workspace > header { display: none; }
-  .tenant-title { margin-bottom: .5rem; }
-}
 @media (max-width: 700px) {
   .tenant-banner { background-size: cover, cover; background-image: linear-gradient(90deg,#0b3438fa,#0b3438ae),url('/arrival.svg'); }
   .tenant-home .tenant-banner p { max-width: none; }

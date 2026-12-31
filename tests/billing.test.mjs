@@ -35,3 +35,13 @@ test('customer links cannot navigate outside the approved Stripe hosts', async (
     assert.equal(stripeLink({ url }, true), false)
   }
 })
+
+test('a reserved annual checkout takes precedence over monthly plans', async () => {
+  const { resumeSelection } = await import('../src/features/billing/client.ts')
+  const monthly = { id: randomUUID(), cycle: 'monthly' }
+  const annual = { id: randomUUID(), cycle: 'annual' }
+  const catalog = { results: [monthly, annual], has_next: false }
+  assert.deepEqual(resumeSelection({ ...catalog, reserved_plan_id: annual.id }), { selected: annual, cycle: 'annual' })
+  assert.deepEqual(resumeSelection(catalog), { selected: monthly, cycle: 'monthly' })
+  assert.throws(() => resumeSelection({ ...catalog, reserved_plan_id: randomUUID() }))
+})

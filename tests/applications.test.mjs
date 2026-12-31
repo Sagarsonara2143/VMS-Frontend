@@ -44,7 +44,7 @@ test('public registration uses CSRF without a login or session refresh', async t
   const { sendRegistrationCode, verifyRegistration } = await import('../src/features/tenants/registration.ts')
   const csrf = randomUUID()
   const application = { name: 'Example', admin_email: 'person@example.org' }
-  const code = randomUUID().slice(-12)
+  const code = '000042'
   const calls = []
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url.endsWith('csrf/')) return success({ csrf })
@@ -66,7 +66,7 @@ test('public registration never treats an active response as pending', async t =
   t.mock.method(globalThis, 'fetch', async url => success(
     url.endsWith('csrf/') ? { csrf: randomUUID() } : { status: 'active' }
   ))
-  await assert.rejects(verifyRegistration({}, randomUUID()), { status: 502 })
+  await assert.rejects(verifyRegistration({}, '123456'), { status: 502 })
 })
 
 test('company time zone uses the server list, resolves aliases and leaves unknown zones unselected', async t => {
@@ -155,4 +155,20 @@ test('only a positive availability response allows continuing', async t => {
   await assert.rejects(checkCompanyCode('EXAMPLE'), { status: 502 })
   available = true
   assert.deepEqual(await checkCompanyCode('EXAMPLE'), { available: true })
+})
+
+test('registration and invitations share name and code validation', async () => {
+  const { companyError } = await import('../src/shared/validation/company.ts')
+  const { validateRegistrationStep } = await import('../src/shared/validation/registration.validation.ts')
+  const fields = new FormData()
+  fields.set('name', 'A')
+  fields.set('code', 'not valid')
+  fields.set('verification_code', '000042')
+  assert.deepEqual(validateRegistrationStep(fields, ['name', 'code', 'verification_code'], { name: 200, code: 64 }), {
+    name: companyError('name', 'A'),
+    code: companyError('code', 'not valid'),
+  })
+  assert.equal(companyError('code', 'Example_A-1'), undefined)
+  fields.set('verification_code', '12abcd')
+  assert.ok(validateRegistrationStep(fields, ['verification_code'], {}).verification_code)
 })

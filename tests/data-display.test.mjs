@@ -76,3 +76,18 @@ test('central breadcrumbs resolve detail names and known workspace routes', asyn
   assert.equal(resolveBreadcrumbs('/platform/plans').at(-1).label, 'Plans & Pricing')
   assert.deepEqual(resolveBreadcrumbs('/unknown'), [])
 })
+
+test('tenant layout keeps account controls and routed navigation before company selection', async () => {
+  const { MemoryRouter } = await import('react-router-dom')
+  const { TenantLayout } = await server.ssrLoadModule('/src/layouts/TenantLayout.tsx')
+  const { AuthContext } = await server.ssrLoadModule('/src/features/auth/context/AuthContext.ts')
+  const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/workspace/subscription'] },
+    createElement(AuthContext.Provider, { value: { identity: { email: 'member@example.test' } } },
+      createElement(TenantLayout))))
+  assert.match(html, /<aside[^>]*>.*Workspace navigation.*<footer>.*Reload companies.*Sign out.*<\/aside>/s)
+  assert.match(html, /<dialog.*Close navigation/s)
+  assert.match(html, /aria-label="Open navigation"/)
+  assert.match(html, /aria-label="Breadcrumb".*Company workspace.*aria-current="page"[^>]*>Billing/s)
+  assert.match(html, /href="\/workspace\/applications"/)
+  assert.doesNotMatch(html, /section=roles|section=branches/)
+})

@@ -66,7 +66,7 @@ export function InviteCompanyDialog({
     }
   }
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy) { setSent(''); setError(''); onOpenChange(next) } }}>
+    <Dialog open={open} onOpenChange={(next: boolean) => { if (!busy) { setSent(''); setError(''); onOpenChange(next) } }}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-xl border border-slate-200/90 bg-white p-0 shadow-xl sm:max-w-lg">
         <DialogHeader className="border-b border-slate-100 px-5 py-4 pr-12 text-left sm:px-6">
           <div className="flex items-center gap-3">

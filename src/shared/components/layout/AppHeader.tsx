@@ -3,10 +3,11 @@ import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { BreadcrumbItem } from '@/shared/types/layout.types'
 
-export function AppHeader({ breadcrumbs, actions }: { breadcrumbs: readonly BreadcrumbItem[]; actions?: ReactNode }) {
+export function AppHeader({ breadcrumbs, actions, leading }: { breadcrumbs: readonly BreadcrumbItem[]; actions?: ReactNode; leading?: ReactNode }) {
   return (
     <header className="sticky top-0 z-10 flex min-h-[68px] items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md sm:px-6">
-      <nav aria-label="Breadcrumb" className="min-w-0 text-sm font-medium">
+      {leading}
+      <nav aria-label="Breadcrumb" className="mr-auto min-w-0 text-sm font-medium">
         <ol className="flex flex-wrap items-center gap-2">
           {breadcrumbs.map((item, index) => (
             <li key={item.path ?? item.label} className="flex min-w-0 items-center gap-2">

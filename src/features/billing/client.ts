@@ -26,6 +26,8 @@ function isPlan(value: unknown): value is Plan {
 
 function isCatalog(value: unknown): value is Catalog {
   return !!value && typeof value === 'object' && 'results' in value && Array.isArray(value.results)
+    && (!('reserved_plan_id' in value) || value.reserved_plan_id === null ||
+      (typeof value.reserved_plan_id === 'string' && value.reserved_plan_id.length > 0))
     && value.results.every(isPlan) && 'has_next' in value && typeof value.has_next === 'boolean'
 }
 
@@ -84,4 +86,14 @@ export function stripeLink(value: unknown, portal = false): value is { url: stri
 export function issueCheckout(id: string, planId: string, signal: AbortSignal) {
   return authenticatedPost('billing/checkout/' + encodeURIComponent(id) + '/', { plan_id: planId },
     value => stripeLink(value), signal)
+}
+
+
+export function resumeSelection(catalog: Catalog) {
+  const reserved = catalog.reserved_plan_id
+  const selected = reserved
+    ? catalog.results.find(plan => plan.id === reserved)
+    : catalog.results.find(plan => plan.cycle === 'monthly') ?? catalog.results[0]
+  if (reserved && !selected) throw new Error('Reserved plan unavailable')
+  return { selected, cycle: selected?.cycle ?? 'monthly' }
 }

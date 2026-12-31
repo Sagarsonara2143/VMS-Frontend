@@ -112,7 +112,7 @@ export function CompanyDetailsPage() {
 
   const setCompanyName = useOutletContext<(name: string) => void>()
   useEffect(() => {
-    setCompanyName(application?.id === companyId ? application.name : '')
+    setCompanyName(application && application.id === companyId ? application.name : '')
     return () => setCompanyName('')
   }, [application, companyId, setCompanyName])
 
