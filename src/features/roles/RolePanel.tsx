@@ -3,6 +3,7 @@ import { Pagination } from '@/shared/components/data-display/Pagination'
 import { UserRoundCog } from 'lucide-react'
 import { DataTable } from '@/shared/components/data-display/DataTable'
 import { PageActions } from '@/shared/components/PageActions'
+import { PageHeader } from '@/shared/components/PageHeader'
 import { FormCheckbox, FormDialog } from '@/shared/components/forms/FormDialog'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { TextField } from '@/shared/components/forms/TextField'
@@ -11,7 +12,7 @@ import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { ACCESS_ACTION_OPTIONS } from '@/shared/constants/access.constants'
 import { assign, can, canAssign, capabilities, createRole, loadPermissions, loadRoles, type Permission } from './access'
 
-export function RolePanel({ company }: { company: string }) {
+export function RolePanel({ company, description }: { company: string; description?: string }) {
   const [grants, setGrants] = useState<Permission[]>([])
   const [page, setPage] = useState<Awaited<ReturnType<typeof loadRoles>> | null>(null)
   const [query, setQuery] = useState({ number: 1 })
@@ -113,6 +114,11 @@ export function RolePanel({ company }: { company: string }) {
 
   return (
     <section aria-label="Company roles" className="min-w-0 space-y-4">
+      <PageHeader title="Roles and access" description={description ?? 'Manage roles and member access.'}
+        actions={page && <div className="flex flex-wrap items-center gap-2">
+          {assignable.length > 0 && <Button variant="outline" disabled={busy} onClick={() => showEditor('assign')}><UserRoundCog />Manage member</Button>}
+          <PageActions primary={can(grants, 'roles.create') ? { label: 'Create role', disabled: busy, onClick: () => showEditor('create') } : undefined} />
+        </div>} />
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
           {notice}
@@ -122,10 +128,6 @@ export function RolePanel({ company }: { company: string }) {
       {!page && !notice && <p role="status" className="rounded-lg border bg-card p-6 text-center text-sm">Loading roles…</p>}
       {page && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {assignable.length > 0 && <Button variant="outline" disabled={busy} onClick={() => showEditor('assign')}><UserRoundCog />Manage member</Button>}
-            <PageActions primary={can(grants, 'roles.create') ? { label: 'Create role', disabled: busy, onClick: () => showEditor('create') } : undefined} />
-          </div>
           <DataTable label="Company roles" rows={page.results} rowKey={row => row.id} empty="No roles found."
             columns={[
               { label: 'Role', render: row => <span className="font-semibold">{row.name}</span> },

@@ -32,7 +32,7 @@ export class ApiError extends Error {
     this.requestId = requestId ?? (typeof data.request_id === 'string' ? data.request_id : null)
     this.code = typeof data.code === 'string' ? data.code : 'request_failed'
     const hasFields = (status === 400 && this.code === 'validation_error') ||
-      (status === 409 && this.code === 'company_code_taken')
+      (status === 409 && (this.code === 'company_code_taken' || this.code === 'conflict'))
     this.errors = hasFields ? fieldErrors(data.errors) : {}
   }
 }

@@ -57,9 +57,11 @@ export function PlansPanel() {
   }
 
   function update(plan: Plan) {
+    const original = plans?.find(saved => saved.id === plan.id)
+    if (!original) return
     setNotice('')
     void run(async (signal) => {
-      await publish(plan, signal)
+      await publish(plan, signal, original)
       if (!signal.aborted) {
         setNotice(plan.name + ' updated.')
         retry()

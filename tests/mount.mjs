@@ -6,6 +6,7 @@ export function mount(component, props) {
   const slots = []
   let index = 0
   let effects = []
+  const effectSlots = new Set()
   const slot = create => {
     const at = index++
     if (!(at in slots)) slots[at] = create()
@@ -21,11 +22,18 @@ export function mount(component, props) {
       const at = slot(() => ({}))
       const previous = slots[at]
       if (previous.deps?.every((value, i) => Object.is(value, deps[i]))) return
-      slots[at] = { deps }
+      slots[at] = { deps, run }
+      effectSlots.add(at)
       effects.push(() => { previous.cleanup?.(); slots[at].cleanup = run() })
     },
   }
   return {
+    replayEffects() {
+      for (const at of effectSlots) {
+        slots[at].cleanup?.()
+        slots[at].cleanup = slots[at].run()
+      }
+    },
     render() {
       const outer = internals.H
       internals.H = dispatcher

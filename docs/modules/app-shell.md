@@ -49,6 +49,17 @@ Signed-in requests use `authenticatedGet` and `authenticatedPost` from [auth](au
 
 `ApiError` holds `status`, `code`, `errors`, `requestId` and `retryAfter`. Status `0` is a network failure, `408` a timeout and `502` an invalid payload. Use `validationMessage` or `useFormErrors` for field errors.
 
+## API notifications
+
+`shared/services/api/notifications.ts` provides the common `react-hot-toast` policy. `ApiToaster` is mounted once in App, styled with semantic tokens, announced politely and includes a keyboard-accessible dismiss button.
+
+- Validated POST/PATCH actions show a success toast; GET successes stay quiet to avoid popup noise during page loading.
+- Actionable GET/write failures show a safe error. Identical error messages reuse a toast ID across endpoints. Raw exception text, request bodies, tokens and URLs are never displayed.
+- Authenticated notifications wrap the complete session request, so a recovered 401 is silent and the final action notifies once. Cancellation is silent; the existing one-retry rule is unchanged.
+- CSRF preparation, session refresh/profile checks, health polling and successful billing-offer reads stay quiet. A failed public POST preparation is reported against its action.
+- Employee import uses actual created/rejected counts: full success, partial information, or zero-created warning. Checkout readiness never claims payment is confirmed.
+- `requestJson` supports `notification: false` for composed/internal requests. It is removed before fetch; callers retain the original errors for field/page feedback.
+
 ## Configuration
 
 - `src/config/env.config.ts`: API base path and timeout.

@@ -75,3 +75,16 @@ test('ambiguous failures never cause a second write', async t => {
   assert.equal(writes, 1)
   await signOut()
 })
+
+
+test('master conflicts preserve safe plan errors without displaying raw exception messages', () => {
+  const message = 'The plan limit for active records of this type has been reached.'
+  const error = new ApiError(409, null, {
+    success: false, message: 'Conflict',
+    data: { code: 'conflict', errors: { non_field_errors: [message] } },
+  })
+  assert.equal(validationMessage(error), message)
+  assert.equal(validationMessage(new ApiError(409, null, {
+    success: false, message: 'private database exception', data: { code: 'conflict', errors: {} },
+  })), '')
+})

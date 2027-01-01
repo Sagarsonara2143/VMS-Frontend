@@ -30,3 +30,5 @@
 - Tokens never leave memory.
 - One refresh at a time across requests and tabs.
 - Signing in never implies company access.
+
+API notifications appear after the complete authenticated action resolves. A temporary 401 followed by successful refresh/retry does not show an error notification. Internal CSRF, refresh and profile checks remain silent.

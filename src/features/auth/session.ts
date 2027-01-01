@@ -1,4 +1,5 @@
 import { ApiError, browserPost, isEmptyData, requestJson } from '../../shared/services/api/client.ts'
+import { withApiNotifications } from '../../shared/services/api/notifications.ts'
 
 type Profile = { email: string; can_manage_companies: boolean; can_manage_billing: boolean }
 type Login = { email: string; password: string; enroll?: boolean }
@@ -59,7 +60,7 @@ function refresh() {
   return refreshing
 }
 
-async function authenticatedRequest<T>(
+async function sendAuthenticatedRequest<T>(
   path: string,
   validate: (value: unknown) => value is T,
   signal: AbortSignal,
@@ -74,7 +75,7 @@ async function authenticatedRequest<T>(
     const token = access
     const headers = { Authorization: 'Bearer ' + token, ...(write && { 'Content-Type': 'application/json' }) }
     try {
-      const result = await requestJson(path, validate, signal, { ...write, headers })
+      const result = await requestJson(path, validate, signal, { ...write, headers, notification: false })
       if (version !== generation) throw new ApiError(401)
       return result
     } catch (error) {
@@ -91,6 +92,17 @@ async function authenticatedRequest<T>(
     }
   }
   throw new ApiError(401)
+}
+
+function authenticatedRequest<T>(
+  path: string,
+  validate: (value: unknown) => value is T,
+  signal: AbortSignal,
+  write?: { method: 'POST' | 'PATCH'; body: string; timeoutMs?: number },
+) {
+  // Notify only after authentication recovery has resolved the logical request.
+  return withApiNotifications(path, write?.method ?? 'GET',
+    () => sendAuthenticatedRequest(path, validate, signal, write), signal)
 }
 
 export function authenticatedGet<T>(

@@ -14,6 +14,7 @@ const server = await createServer({
 after(() => server.close())
 const { RolePanel } = await server.ssrLoadModule('/src/features/roles/RolePanel.tsx')
 const { FormDialog } = await server.ssrLoadModule('/src/shared/components/forms/FormDialog.tsx')
+const { PageHeader } = await server.ssrLoadModule('/src/shared/components/PageHeader.tsx')
 const { DataTable } = await server.ssrLoadModule('/src/shared/components/data-display/DataTable.tsx')
 
 const roleId = randomUUID()
@@ -51,8 +52,9 @@ for (const form of forms) {
         dialog: find(tree, node => node.type === FormDialog && node.props.title === form.title)?.props,
         notice: find(tree, node => node.type === 'p' && node.props.role === 'status')?.props.children,
         open: () => {
-          const primary = find(tree, node => node.props.primary?.label === form.open)?.props.primary
-          const button = primary ?? find(tree, node => node.props.onClick && [node.props.children].flat().includes(form.open)).props
+          const actions = find(tree, node => node.type === PageHeader).props.actions
+          const primary = find(actions, node => node.props.primary?.label === form.open)?.props.primary
+          const button = primary ?? find(actions, node => node.props.onClick && [node.props.children].flat().includes(form.open)).props
           button.onClick()
         },
         table: find(tree, node => node.type === DataTable)?.props,
@@ -73,5 +75,28 @@ for (const form of forms) {
     view().open()
     assert.equal(view().dialog.open, true)
     assert.equal(view().dialog.error, '')
+  })
+}
+
+
+for (const grants of [['roles.view'], ['roles.view', 'roles.create']]) {
+  test('role header aligns permitted creation action with title for ' + grants.join(', '), async t => {
+    const company = randomUUID()
+    t.mock.method(globalThis, 'fetch', async url => {
+      if (url.endsWith('csrf/')) return success({ csrf: 'test' })
+      if (url.endsWith('refresh/')) return success({ refresh: 'test', access: 'test' })
+      if (url.endsWith('permissions/')) return success({ tenant_id: company, permissions: grants })
+      return success({ results: [], next: null, previous: null })
+    })
+    const panel = mount(RolePanel, { company, description: 'Example Company · example' })
+    panel.render()
+    await settle()
+    const tree = panel.render()
+    const header = find(tree, node => node.type === PageHeader).props
+    assert.equal(header.title, 'Roles and access')
+    assert.equal(header.description, 'Example Company · example')
+    const create = find(header.actions, node => node.props.primary?.label === 'Create role')
+    assert.equal(!!create, grants.includes('roles.create'))
+    assert.equal(find(tree, node => node.props.primary?.label === 'Create role'), undefined)
   })
 }

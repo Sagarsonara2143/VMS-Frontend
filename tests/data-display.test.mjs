@@ -175,15 +175,15 @@ test('employee import summary displays server counts and actionable row errors',
   assert.match(html, /1 created · 1 rejected · 2 total/)
   assert.match(html, /aria-label="Employee import errors"/)
   assert.match(html, /Choose an assigned branch\./)
-  assert.match(html, /import only those rows/)
+  assert.match(html, /import only the corrected rows/)
 })
 
 test('fully rejected employee imports explain setup requirements and how to retry', async () => {
   const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
   const html = render(EmployeeImportSummary, { result: { total: 1, created: 0, rejected: 1,
     errors: [{ row: 2, errors: { branch_code: ['Unavailable'], department_code: ['Unavailable'], designation_code: ['Unavailable'] } }] } })
-  assert.match(html, /No employees were created/)
-  assert.match(html, /Import corrected CSV/)
+  assert.match(html, /Import result/)
+  assert.match(html, /Review the details/)
   assert.match(html, /Create an active branch/)
   assert.match(html, /Create an active department inside that branch/)
   assert.match(html, /Create an active designation/)
@@ -278,4 +278,58 @@ test('shared status badges expose labels and copy chips have named controls and 
   assert.match(html, /aria-label="Copy company code"/)
   assert.match(html, /role="status"/)
   assert.match(html, />acme<\/span>/)
+})
+
+test('employee import directory guidance is collapsed until needed and remains accessible', async () => {
+  const { EmployeeImportDirectory } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDirectory.tsx')
+  const html = render(EmployeeImportDirectory, { company: 'fixture', openDirectory() {} })
+  assert.match(html, /<details[^>]*>/)
+  assert.doesNotMatch(html, /<details[^>]*\bopen/)
+  assert.match(html, /<summary[^>]*>Branch, department and designation codes<\/summary>/)
+  assert.match(html, /Before importing employees/)
+  assert.match(html, /Checking active directory records/)
+})
+
+test('partial import identifies CSV row 11 as one rejected row and explains employment status', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 10, created: 9, rejected: 1,
+    errors: [{ row: 11, errors: { status: ['"inactive" is not a valid choice.'] } }] } })
+  assert.match(html, /Import result/)
+  assert.match(html, /9 created · 1 rejected · 10 total/)
+  assert.match(html, /Row 11/)
+  assert.doesNotMatch(html, /<details[^>]*\bopen/)
+  assert.match(html, /active, leave or resigned/)
+  assert.match(html, /false in the is_active column/)
+  assert.match(html, /import only the corrected rows/)
+})
+
+test('reimported employees show one duplicate summary and retain unrelated row corrections', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 3, created: 0, rejected: 3, errors: [
+    { row: 2, errors: { code: ['This employee code is already in use.'] } },
+    { row: 3, errors: { code: ['This employee code is already in use.'] } },
+    { row: 4, errors: { status: ['Invalid status'] } },
+  ] } })
+  assert.match(html, /Import result/)
+  assert.match(html, /2 already exist/)
+  assert.match(html, /kept unchanged/)
+  assert.match(html, /use Edit/i)
+  assert.match(html, /Already exist: 2, 3/)
+  assert.match(html, /Row 4/)
+  assert.match(html, /Invalid status/)
+  assert.doesNotMatch(html, /This employee code is already in use|No employees were created/)
+})
+
+test('import result keeps correction details collapsed and presents only a short overview', async () => {
+  const { EmployeeImportSummary } = await server.ssrLoadModule('/src/features/masters/EmployeeImportDialog.tsx')
+  const html = render(EmployeeImportSummary, { result: { total: 2, created: 0, rejected: 2, errors: [
+    { row: 2, errors: { code: ['This employee code is already in use.'] } },
+    { row: 3, errors: { status: ['Invalid status'] } },
+  ] } })
+  const overview = html.split('<details')[0]
+  assert.match(overview, /0 added.*1 already exist.*1.*row needs.*attention/s)
+  assert.doesNotMatch(overview, /Invalid status|CSV row|Employment status|created ·|<table|data-slot="alert"/)
+  assert.match(html, /View details/)
+  assert.doesNotMatch(html, /<details[^>]*\bopen/)
+  assert.match(html, /Invalid status/)
 })

@@ -5,7 +5,7 @@ import type { BreadcrumbItem } from '@/shared/types/layout.types'
 
 export function AppHeader({ breadcrumbs, actions, leading }: { breadcrumbs: readonly BreadcrumbItem[]; actions?: ReactNode; leading?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 flex min-h-[68px] items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-10 flex min-h-17 items-center justify-between gap-3 border-b border-border bg-card/90 px-4 backdrop-blur-md sm:px-6">
       {leading}
       <nav aria-label="Breadcrumb" className="mr-auto min-w-0 flex-1 text-sm font-medium">
         <ol className="flex flex-wrap items-center gap-2">

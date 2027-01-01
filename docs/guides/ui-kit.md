@@ -55,6 +55,10 @@ Add a missing primitive with `npx shadcn@4.24.1 add <component>`. It is generate
 - Do not disable a dropdown while its options load. Disabled fields are left out of the submitted form.
 - Never use a native `<select>`, `<table>` or `window.confirm`. ESLint blocks them.
 
+## Toast notifications
+
+The application mounts `ApiToaster` once. API success/error notifications come from the common client policy; do not add a second toast around the same request in a page. Keep field errors and import row details on the form/page because short notifications do not replace correction guidance. POST/PATCH success is announced after validated completion, successful background reads stay quiet, and import notifications reflect actual created/rejected counts. See [API notifications](../modules/app-shell.md#api-notifications).
+
 ## Styling
 
 - Use semantic classes: `bg-primary`, `text-muted-foreground`, `bg-card`, `border-border`, `bg-success-bg`, `text-warning`, `text-destructive`.

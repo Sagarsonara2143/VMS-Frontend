@@ -1,6 +1,7 @@
 import { authenticatedPost } from '../auth/session.ts'
 import { isRecord } from '../../shared/services/api/errors.ts'
 import { downloadCsv } from '../../shared/utils/csv.ts'
+import { IMPORT_EXISTING_CODE_MESSAGE, IMPORT_REPEATED_CODE_MESSAGE } from './constants/master.constants.ts'
 
 export const employeeImportMaxRows = 100
 export const importDirectoryResources = ['branches', 'departments', 'designations'] as const
@@ -14,6 +15,24 @@ export const employeeImportColumns = [
 
 export type ImportError = { row: number; errors: Record<string, string[]> }
 export type ImportResult = { total: number; created: number; rejected: number; errors: ImportError[] }
+
+/** Group known duplicate reasons while preserving every other field error. */
+export function groupImportErrors(result: ImportResult) {
+  const existingRows: number[] = []
+  const repeatedRows: number[] = []
+  const issues: ImportError[] = []
+  for (const row of result.errors) {
+    if (row.errors.code?.includes(IMPORT_EXISTING_CODE_MESSAGE)) existingRows.push(row.row)
+    if (row.errors.code?.includes(IMPORT_REPEATED_CODE_MESSAGE)) repeatedRows.push(row.row)
+    const errors = Object.fromEntries(Object.entries(row.errors).flatMap(([field, messages]) => {
+      const remaining = field === 'code' ? messages.filter(message =>
+        message !== IMPORT_EXISTING_CODE_MESSAGE && message !== IMPORT_REPEATED_CODE_MESSAGE) : messages
+      return remaining.length ? [[field, remaining]] : []
+    }))
+    if (Object.keys(errors).length) issues.push({ row: row.row, errors })
+  }
+  return { existingRows, repeatedRows, issues }
+}
 
 export function isImportResult(value: unknown): value is ImportResult {
   if (!isRecord(value) || !Number.isInteger(value.total) || typeof value.total !== 'number' ||

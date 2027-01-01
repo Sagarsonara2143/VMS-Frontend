@@ -61,9 +61,12 @@ export function createPlan(fields: Record<string, unknown>, signal: AbortSignal,
   return authenticatedPost(replaces ? plans + encodeURIComponent(replaces) + '/' : plans, fields, isPlan, signal)
 }
 
-export function publish(plan: Plan, signal: AbortSignal) {
+export function publish(plan: Plan, signal: AbortSignal, original: Plan) {
   const { is_available, is_visible, featured } = plan
-  return authenticatedPost(plans + encodeURIComponent(plan.id) + '/', { is_available, is_visible, featured },
+  const changes = Object.fromEntries(Object.entries({ is_available, is_visible, featured })
+    .filter(([key, value]) => value !== original[key as 'is_available' | 'is_visible' | 'featured']))
+  if (!Object.keys(changes).length) return Promise.resolve(original)
+  return authenticatedPost(plans + encodeURIComponent(plan.id) + '/', changes,
     isPlan, signal, 'PATCH')
 }
 

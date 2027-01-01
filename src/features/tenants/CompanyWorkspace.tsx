@@ -28,7 +28,7 @@ function Workspace({ company }: { company: Company }) {
   const navigate = useNavigate()
   const description = company.name + ' · ' + company.code
   return <section className="@container min-w-0 space-y-4">
-    {(screen === 'overview' || screen === 'roles' || status !== 'ready') && <PageHeader
+    {(screen === 'overview' || status !== 'ready') && <PageHeader
       title={screen === 'overview' ? company.name : screen === 'roles' ? 'Roles and access' : labels[screen]}
       description={description}
       actions={screen === 'overview' && <Button variant="outline" onClick={refresh} disabled={status === 'loading'}><RefreshCw />Refresh</Button>} />}
@@ -37,7 +37,7 @@ function Workspace({ company }: { company: Company }) {
       : screen === 'overview' ? data
         ? <Overview data={data} manage={grants.includes('organization.manage')} open={key => navigate('?section=' + key)} />
         : <p className="text-sm text-muted-foreground">{grants.includes('roles.view') ? 'Open Roles and access to review company roles.' : 'Contact your administrator for workspace access.'}</p>
-      : screen === 'roles' ? <RolePanel company={company.id} />
+      : screen === 'roles' ? <RolePanel company={company.id} description={description} />
       : <MasterPanel key={screen} resource={screen} company={company.id} grants={grants} description={description} />}
   </section>
 }

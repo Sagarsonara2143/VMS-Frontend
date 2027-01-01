@@ -27,19 +27,25 @@ export function EmployeeImportDirectory({ company, openDirectory }: { company: s
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
-    Promise.all(importDirectoryResources.map(resource => list(company, resource, 1, '', controller.signal, true))).then(
-      ([branches, departments, designations]) => { if (!controller.signal.aborted) setDirectory({ branches, departments, designations }) },
-      () => { if (!controller.signal.aborted) setFailed(true) },
-    )
+    async function read() {
+      // Skip requests from StrictMode's immediately cleaned-up development effect.
+      await Promise.resolve()
+      if (controller.signal.aborted) return
+      const [branches, departments, designations] = await Promise.all(
+        importDirectoryResources.map(resource => list(company, resource, 1, '', controller.signal, true)),
+      )
+      if (!controller.signal.aborted) setDirectory({ branches, departments, designations })
+    }
+    void read().catch(() => { if (!controller.signal.aborted) setFailed(true) })
     return () => controller.abort()
   }, [company])
 
-  return <div className="space-y-3">
+  return <details className="space-y-3 text-sm" open={failed || !!directory && importDirectoryResources.some(resource => !directory[resource].results.length)}>
+    <summary className="cursor-pointer font-medium text-primary">Branch, department and designation codes</summary>
     <EmployeeImportSetup openDirectory={openDirectory} />
     {failed ? <p role="alert" className="text-xs text-destructive">Directory codes could not be loaded. Open the directory to verify your codes and branch access.</p>
       : !directory ? <p role="status" className="text-xs text-muted-foreground">Checking active directory records…</p>
-        : <details className="text-sm" open={importDirectoryResources.some(resource => !directory[resource].results.length)}>
-          <summary className="cursor-pointer font-medium text-primary">Available active directory codes</summary>
+        : <div>
           <div className="mt-3 space-y-3 rounded-lg border border-border p-3">
             {importDirectoryResources.map(resource => <div key={resource} className="space-y-1">
               <p className="text-xs font-semibold">{labels[resource]}</p>
@@ -49,6 +55,6 @@ export function EmployeeImportDirectory({ company, openDirectory }: { company: s
               {directory[resource].next && <p className="text-xs text-muted-foreground">Showing the first 25. Open the directory to see more.</p>}
             </div>)}
           </div>
-        </details>}
-  </div>
+        </div>}
+  </details>
 }

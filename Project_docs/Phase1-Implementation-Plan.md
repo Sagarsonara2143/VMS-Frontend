@@ -102,6 +102,8 @@ Phase 1 covers two milestones. Steps 1–14 deliver a controlled pilot for 2–5
 
 **Done when** an administrator can prepare a working gate and host directory. Disabled or rotated references fail safely, and guards cannot operate unassigned gates.
 
+**Backend contracts available for Steps 7–9** — Visit purposes/types, explicit guard assignments, rotatable gate references, configurable registration/consent/private uploads and versioned safety induction now have [Django API contracts](../../VMS-Backend/docs/contracts/visitor-registration.md). React supports the security.gate permission label. Configuration, intake, QR/guard management and safety video/quiz screens remain pending; no integrated browser acceptance is claimed.
+
 ### 8. Build configured registration, consent and assisted entry
 
 **PR-08–10, PR-34, PR-36 · Requires** step 7 and approved notice, field and upload rules. **Files** — `features/registration`, `features/privacy`, `pages/visitors`, `shared/components/forms`.

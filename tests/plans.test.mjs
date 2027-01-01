@@ -137,8 +137,8 @@ test('publish, hide, feature, unfeature, enable and disable preserve unrelated f
       const buttons = actions.props.children.filter(Boolean)
       const button = buttons.at({ is_visible: 1, featured: 2, is_available: -1 }[key])
       button.props.onClick()
-      await publish(changed, signal)
-      assert.deepEqual(calls.at(-1), { is_visible: true, is_available: true, featured: true, [key]: !current })
+      await publish(changed, signal, row)
+      assert.deepEqual(calls.at(-1), { [key]: !current })
     }
   }
 })

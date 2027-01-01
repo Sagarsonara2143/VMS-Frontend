@@ -76,3 +76,41 @@ test('CSV header errors retain the server guidance for inline file validation', 
   })
   assert.equal(writes, 1)
 })
+
+test('an import rejected by authentication refreshes once and returns the processed result', async t => {
+  const events = []
+  let imports = 0
+  const result = { total: 10, created: 9, rejected: 1,
+    errors: [{ row: 11, errors: { status: ['"inactive" is not a valid choice.'] } }] }
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (url.endsWith('csrf/')) return success({ csrf: 'test' })
+    if (url.endsWith('refresh/')) {
+      events.push('refresh')
+      return success({ refresh: 'test', access: 'test' })
+    }
+    events.push('import')
+    imports += 1
+    return imports === 1 ? failure(401, 'unauthorized') : success(result)
+  })
+  assert.deepEqual(await importEmployees('company-one', 'fixture CSV', new AbortController().signal), result)
+  assert.equal(imports, 2)
+  assert.deepEqual(events.slice(events.indexOf('import')), ['import', 'refresh', 'import'])
+})
+
+test('duplicate grouping preserves mixed and unknown errors without changing the API result', async () => {
+  const { groupImportErrors } = await import('../src/features/masters/employeeImport.ts')
+  const result = { total: 4, created: 0, rejected: 4, errors: [
+    { row: 2, errors: { code: ['This employee code is already in use.'] } },
+    { row: 3, errors: { code: ['This code appears more than once in the file.'], status: ['Invalid status'] } },
+    { row: 4, errors: { code: ['This code appears more than once in the file.'] } },
+    { row: 5, errors: { code: ['Unrecognized code problem'] } },
+  ] }
+  const before = structuredClone(result)
+  assert.deepEqual(groupImportErrors(result), {
+    existingRows: [2], repeatedRows: [3, 4], issues: [
+      { row: 3, errors: { status: ['Invalid status'] } },
+      { row: 5, errors: { code: ['Unrecognized code problem'] } },
+    ],
+  })
+  assert.deepEqual(result, before)
+})

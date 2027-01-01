@@ -22,3 +22,6 @@ export const GATE_DIRECTION_OPTIONS = [
   { value: 'exit', label: 'Exit' },
   { value: 'both', label: 'Both' },
 ] as const
+
+export const IMPORT_EXISTING_CODE_MESSAGE = 'This employee code is already in use.'
+export const IMPORT_REPEATED_CODE_MESSAGE = 'This code appears more than once in the file.'

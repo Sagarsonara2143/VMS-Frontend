@@ -35,6 +35,9 @@ Contracts: [billing](../../../VMS-Backend/docs/contracts/billing.md), [Stripe](.
 
 ## Watch out for
 
+- Plan flag PATCH requests compare against the loaded catalog row and send only changed visibility, featured or availability values. Unrelated flags are omitted.
+
+- The company subscription picker reuses the compact `admin` PlanGrid cards from Plans and pricing, with price, limits and module indicators. Its action remains Choose this plan, followed by payment-link confirmation.
 - `stripeLink` allows only `checkout.stripe.com` and, for the portal, `billing.stripe.com/p/login/`. Never navigate to an unchecked URL.
 - Returning from Stripe is not proof of payment. The return page only tells the user to check their inbox.
 - A reserved checkout locks the plan and cycle. Other plans are for comparison only.

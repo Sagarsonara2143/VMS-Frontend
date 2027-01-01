@@ -16,9 +16,9 @@ function Catalog({ busy, checkout }: { busy: boolean; checkout: (plan: Plan) => 
         <h3 className="text-base font-semibold">Choose a subscription</h3>
         <p className="mt-1 text-sm text-muted-foreground">Compare available plans, then generate a payment link for this company.</p>
       </div>
-    <PlanGrid {...catalog} page={page} navigate={setPage} disabled={busy}>
+    <PlanGrid variant="admin" {...catalog} page={page} navigate={setPage} disabled={busy}>
       {(plan) => plan.is_available && Number(plan.price) > 0 && (
-        <Button type="button" variant="primaryAction" disabled={busy} onClick={() => checkout(plan)}className="w-full">Choose this plan</Button>
+        <Button type="button" variant="primaryAction" disabled={busy} onClick={() => checkout(plan)} className="w-full">Choose this plan</Button>
       )}
     </PlanGrid>
     </div>

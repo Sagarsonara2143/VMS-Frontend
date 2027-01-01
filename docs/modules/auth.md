@@ -34,6 +34,8 @@ Registration screens call the API functions in `src/features/tenants/registratio
 
 ## Watch out for
 
+- API notifications run outside the complete authenticated request, so recovered 401 attempts do not show an error toast. Refresh, profile and CSRF helper calls are silent. Generation checks, token handling and retry limits are unchanged.
+
 - `session.ts` uses a `generation` counter. A response from an older generation is discarded, so a late reply cannot restore a signed-out session. Keep the checks after every `await`.
 - All concurrent 401 responses share one refresh. A second refresh would replay the old token and revoke the session.
 - `browserPost` takes the `vms-session` browser lock, so tabs do not rotate the token at the same time.

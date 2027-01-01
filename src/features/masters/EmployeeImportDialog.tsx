@@ -9,26 +9,50 @@ import { DataTable } from '@/shared/components/data-display/DataTable'
 import { ApiError, validationMessage } from '@/shared/services/api/client'
 import { downloadEmployeeTemplate, employeeImportColumns, employeeImportMaxBytes, employeeImportMaxRows, importEmployees, importDirectoryResources, type ImportDirectoryResource, type ImportResult } from './employeeImport'
 import { EmployeeImportDirectory, EmployeeImportSetup } from './EmployeeImportDirectory'
+import { groupImportErrors } from './employeeImport'
 
 export function EmployeeImportSummary({ result, openDirectory }: { result: ImportResult; openDirectory?: (resource: ImportDirectoryResource) => void }) {
+  const { existingRows, repeatedRows, issues } = groupImportErrors(result)
+  const duplicates = existingRows.length + repeatedRows.length
   const missingReferences = result.errors.some(row => importDirectoryResources.some(resource =>
     Object.hasOwn(row.errors, { branches: 'branch_code', departments: 'department_code', designations: 'designation_code' }[resource])))
   return <>
-    <p role="status" className="text-sm font-medium">{result.created} created · {result.rejected} rejected · {result.total} total</p>
-    {result.created === 0 && <p className="text-sm text-destructive">No employees were created. Correct the errors below, then choose Import corrected CSV.</p>}
-    {missingReferences && <EmployeeImportSetup openDirectory={openDirectory} />}
-    {result.errors.length > 0 && <DataTable label="Employee import errors" rows={result.errors} rowKey={row => String(row.row)}
-      columns={[
-        { label: 'CSV row', render: row => row.row },
-        { label: 'Errors', render: row => <ul className="space-y-1">{Object.entries(row.errors).map(([field, messages]) =>
-          <li key={field}><span className="font-medium">{field.replaceAll('_', ' ')}:</span> {messages.join(' ')}</li>)}</ul> },
-      ]} />}
-    <p className="text-sm text-muted-foreground">{result.rejected
-      ? 'Correct the rejected rows and import only those rows in a new file.' : 'All employees in this file were created.'}</p>
+    <h3 className="text-sm font-semibold">Import result</h3>
+    <p role="status" className="text-sm font-medium">
+      {result.created} added
+      {existingRows.length > 0 && <> · {existingRows.length} {existingRows.length === 1 ? 'already exists' : 'already exist'}</>}
+      {repeatedRows.length > 0 && <> · {repeatedRows.length} duplicate CSV {repeatedRows.length === 1 ? 'row' : 'rows'}</>}
+      {issues.length > 0 && <> · {issues.length} {issues.length === 1 ? 'row needs' : 'rows need'} attention</>}
+    </p>
+    {result.rejected > 0 && <p className="text-sm text-muted-foreground">
+      {duplicates ? issues.length || repeatedRows.length
+        ? 'Existing employees were unchanged. Fix the remaining rows before importing again.'
+        : 'These employees are already in your directory. Use Edit to make changes.'
+        : 'Review the details and import only the corrected rows.'}
+    </p>}
+    {result.rejected > 0 && <details className="text-sm">
+      <summary className="cursor-pointer font-medium text-primary">View details</summary>
+      <div className="mt-3 space-y-3">
+        <p className="text-xs text-muted-foreground">{result.created} created · {result.rejected} rejected · {result.total} total</p>
+        {existingRows.length > 0 && <p className="text-sm text-muted-foreground">Already exist: {existingRows.join(', ')}. Existing employees were kept unchanged; use Edit to update them.</p>}
+        {repeatedRows.length > 0 && <p className="text-sm text-muted-foreground">Repeated codes in CSV rows: {repeatedRows.join(', ')}. Keep one row per new employee code.</p>}
+        {missingReferences && <EmployeeImportSetup openDirectory={openDirectory} />}
+        {issues.length > 0 && <DataTable label="Employee import errors" rows={issues} rowKey={row => String(row.row)}
+          columns={[
+            { label: 'CSV row', render: row => 'Row ' + row.row },
+            { label: 'Errors', render: row => <ul className="space-y-1">{Object.entries(row.errors).map(([field, messages]) =>
+              <li key={field}><span className="font-medium">{field.replaceAll('_', ' ')}:</span> {messages.join(' ')}</li>)}</ul> },
+          ]} />}
+        {result.errors.some(row => Object.hasOwn(row.errors, 'status')) && <p className="text-xs text-muted-foreground">
+          Employment status: active, leave or resigned. To deactivate a record, use false in the is_active column.
+        </p>}
+      </div>
+    </details>}
   </>
+
 }
 
-export function EmployeeImportDialog({ company, close, imported }: { company: string; close: () => void; imported: () => void }) {
+export function EmployeeImportDialog({ company, close, imported }: { company: string; close: () => void; imported: (result: ImportResult) => void }) {
   const navigate = useNavigate()
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
@@ -67,7 +91,7 @@ export function EmployeeImportDialog({ company, close, imported }: { company: st
       const csv = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
       controller.signal.throwIfAborted()
       const response = await importEmployees(company, csv, controller.signal)
-      if (!controller.signal.aborted) { setResult(response); imported() }
+      if (!controller.signal.aborted) { setResult(response); imported(response) }
     } catch (cause) {
       if (controller.signal.aborted) return
       if (cause instanceof ApiError && cause.status === 400) {
@@ -95,23 +119,32 @@ export function EmployeeImportDialog({ company, close, imported }: { company: st
     message={!result && !file && !fileError ? 'Select a CSV file to enable Import employees.' : undefined}
     cancelLabel={result ? 'Done' : 'Cancel'} className="sm:max-w-2xl">
     {result ? <EmployeeImportSummary result={result} openDirectory={openDirectory} /> : <>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-semibold">Start with the CSV template</p>
+          <p className="text-xs text-muted-foreground">Download it, fill in employee details, then upload it below.</p>
+        </div>
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={downloadEmployeeTemplate} className="shrink-0">
+          <Download aria-hidden="true" />Download CSV
+          <span className="sr-only"> template</span>
+        </Button>
+      </div>
       <EmployeeImportDirectory key={company} company={company} openDirectory={openDirectory} />
-      <Button type="button" variant="outline" onClick={downloadEmployeeTemplate}><Download />Download CSV template</Button>
-      <FileUploader id="employee-import-file" label="Employee CSV file" accept=".csv" maxBytes={employeeImportMaxBytes}
+      <FileUploader id="employee-import-file" label="Upload completed CSV" accept=".csv" maxBytes={employeeImportMaxBytes}
         files={file ? [file] : []} disabled={busy} error={fileError} onError={setFileError}
-        description="Choose a CSV UTF-8 file. It will be imported only when you select Import employees."
+        description={'CSV UTF-8 · Up to ' + employeeImportMaxRows + ' employees. Uploading a file does not start the import.'}
         onFilesChange={files => { setFile(files[0] ?? null); setFileError(''); setError('') }} />
       <details className="text-sm">
-        <summary className="cursor-pointer font-medium text-primary">Required CSV columns</summary>
+        <summary className="cursor-pointer font-medium text-primary">CSV format and import rules</summary>
         <code className="mt-2 block break-words rounded-md bg-muted p-3 text-xs">{employeeImportColumns.join(', ')}</code>
         <p className="mt-2 text-xs text-muted-foreground">Comma, semicolon and tab separators are supported. Column names may use capitals, spaces or hyphens.</p>
-      </details>
-      <div id="employee-import-help" className="space-y-2 text-sm text-muted-foreground">
+      <div id="employee-import-help" className="mt-3 space-y-2 text-xs text-muted-foreground">
         <p>Use active branch, department and designation codes from your directory. The department must belong to the branch.</p>
         <p>Use true or false for host and active flags. Employment status: active, leave or resigned (case-insensitive).</p>
         <p>Up to {employeeImportMaxRows} employees and 256 KiB per file. Save Excel spreadsheets as CSV UTF-8.</p>
         <p>Duplicate employee codes are rejected, including every occurrence of a repeated code within the file. Valid rows are created.</p>
       </div>
+      </details>
     </>}
   </FormDialog>
 }

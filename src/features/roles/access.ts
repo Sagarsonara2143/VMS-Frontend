@@ -7,6 +7,7 @@ export const capabilities = {
   'roles.view': 'View roles',
   'roles.create': 'Create roles',
   'roles.assign': 'Grant and revoke roles',
+  'security.gate': 'Operate assigned gates',
 } as const
 
 export type Permission = keyof typeof capabilities
